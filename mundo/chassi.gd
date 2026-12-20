@@ -27,9 +27,6 @@ func montar(sim):
 	vehicle_mass = motor.ficha.massa_kg
 	max_steering_angle = deg_to_rad(motor.ficha.direcao.esterco)
 	max_torque = 141.0
-	if not motor.ficha.abs:
-		front_abs_pulse_time = 0
-		rear_abs_pulse_time = 0
 	max_contacts_reported = 6
 	contact_monitor = true
 	can_sleep = false
@@ -85,6 +82,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D):
 func _physics_process(dt: float):
 	if not is_ready:
 		return
+	# O ABS depende do carro e do nível; vale a partir do próximo passo.
+	front_abs_pulse_time = 0.03 if motor.tem_abs() else 0.0
+	rear_abs_pulse_time = front_abs_pulse_time
 	throttle_input = comandos.gas
 	handbrake_input = float(comandos.mao)
 	brake_input = comandos.freio*motor.freio_util
@@ -93,7 +93,7 @@ func _physics_process(dt: float):
 	super(dt)
 
 func process_motor(dt: float):
-	clutch_torque = motor.passo(dt,get_drivetrain_spin(),-local_velocity.z,throttle_input,clutch_input,comandos.freio,comandos.volante,motor.s.ajuda)
+	clutch_torque = motor.passo(dt,get_drivetrain_spin(),-local_velocity.z,throttle_input,clutch_input,comandos.freio,comandos.volante,motor.auxilio()<2,motor.auxilio()==0)
 	motor_rpm = motor.rpm
 	current_gear = motor.marcha
 	for w in wheel_array:
@@ -118,7 +118,7 @@ func reposicionar(circuito,i: int,lado := 0.0):
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	speed = 0
-	motor.marcha = 1 if motor.s.ajuda else 0
+	motor.marcha = 1 if motor.auxilio()<2 else 0
 	motor.direcao = 0
 	for r in wheel_array:
 		r.spin = 0

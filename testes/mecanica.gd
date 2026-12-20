@@ -44,6 +44,7 @@ func _init():
 		m.passo(1.0/120,96,28,1,0,0,0,false)
 	verifica(m.s.falhas.has("junta") and m.s.falhas.has("bloco") and not m.ligado,"Radiador → junta → travamento")
 	m = Sim.new()
+	m.s.nivel = 2
 	m.passo(0.01,0,27,0,1,1,0,false)
 	verifica(m.travou,"Rodas travadas antes de aquecer")
 	for i in 120*20:
@@ -65,4 +66,42 @@ func _init():
 	var falta := Oficina.socorro(m.s)
 	Oficina.adiantar(m.s)
 	verifica(falta>0 and Oficina.reparar(m.s,"carter",0) and Oficina.premiar(m.s,570)==570-falta and m.s.divida==0,"Adiantamento de emergência e quitação")
+	m = Sim.new()
+	verifica(m.tem_abs(),"ABS nos níveis assistidos")
+	m.s.nivel = 2
+	verifica(not m.tem_abs(),"Atlas sem ABS no manual completo")
+	m = Sim.new()
+	m.s.nivel = 2
+	m.marcha = 1
+	m.tecla = 1.0
+	var e := 1.0
+	for i in 120*3:
+		e = m.embreagem_botao(false,1.0/120,0)
+		m.passo(1.0/120,0,0,0,e,0,0,false,false)
+	verifica(m.ligado and e>0.2 and e<m.ponto+0.22,"Botão solto segura o ponto sem apagar o motor")
+	m = Sim.new()
+	m.s.nivel = 2
+	m.marcha = 2
+	m.rpm = 2500
+	m.tecla = 1.0
+	var casado: float = 2500/(m.RPM*m.relacao(2))
+	for i in 36:
+		e = m.embreagem_botao(false,1.0/120,casado)
+	verifica(e==0,"Giros casados soltam a embreagem em 0,3 s")
+	m = Sim.new()
+	m.marcha = 3
+	verifica(not m.engatar(1,100,0,true) and m.marcha==3 and m.eventos.has("recusada") and not m.s.falhas.has("sincrono"),"Assistência recusa redução que estoura o motor")
+	var arq := "user://teste_antiga.json"
+	var antiga: Dictionary = Sim.new().s.duplicate(true)
+	antiga.erase("nivel")
+	antiga.erase("novato")
+	antiga.erase("emb_tela")
+	antiga.erase("volume")
+	antiga.ajuda = false
+	var f := FileAccess.open(arq,FileAccess.WRITE)
+	f.store_string(JSON.stringify(antiga))
+	f.close()
+	var nova = Sim.new()
+	verifica(preload("res://mecanica/garagem.gd").carregar(nova.s,arq) and nova.s.nivel==2 and not nova.s.novato and not nova.s.has("ajuda"),"Garagem antiga vira manual completo")
+	DirAccess.remove_absolute(arq)
 	quit(erros)

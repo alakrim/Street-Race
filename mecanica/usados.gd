@@ -77,7 +77,7 @@ func comprar(s: Dictionary) -> bool:
 	if vendido or not confirmar or s.saldo<valor-desconto:
 		return false
 	vendido = true
-	for chave in ["saldo","melhor","ajuda","som","sensor","divida"]:
+	for chave in ["saldo","melhor","nivel","novato","emb_tela","volume","som","sensor","divida"]:
 		oferta.s[chave] = s[chave]
 	oferta.s.saldo -= valor-desconto
 	oferta.s.anuncio = s.anuncio+1

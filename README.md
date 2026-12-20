@@ -17,7 +17,7 @@ godot --headless --fixed-fps 120 --script testes/pista.gd
 godot
 ```
 
-W acelera, S freia, A/D esterçam, C pisa na embreagem e espaço aciona o freio de mão. O teste de pista acelera sem esterçar para conferir o dano na primeira curva.
+W acelera, S freia, A/D esterçam, C pisa na embreagem e espaço aciona o freio de mão. O teste de pista acelera sem esterçar para conferir o dano na primeira curva. O teste de arrancada usa a embreagem pelo botão de volume.
 
 ## Estrutura
 
@@ -33,10 +33,16 @@ W acelera, S freia, A/D esterçam, C pisa na embreagem e espaço aciona o freio 
 
 Acelere para largar contra dois rivais. São duas voltas. As marcas laranja no mapa indicam lombadas. Faça a primeira passagem abaixo de 25 km/h. A chave de boca abre a oficina. Use a pausa para recolocar o carro na rua com três segundos de penalidade. O prêmio é creditado uma vez ao completar a prova.
 
-- O padrão assistido cuida da embreagem e das trocas. Toque em **Assistido** para mudar para manual. Em ponto morto, pise na embreagem até em cima, selecione a primeira e solte devagar enquanto acelera. No H, toque na posição ou arraste até ela. O meio é neutro.
-- Em paisagem, segure o telefone como volante. Ajuste o centro na pausa. Use as setas se preferir. O controle combina gravidade, acelerômetro e giroscópio. A vibração por pulsos depende do aparelho.
+- Na primeira vez, escolha o nível. Dá para mudar na pausa.
+  - **Automático**: acelere, freie e esterce. O jogo troca as marchas, cuida da embreagem e liga o ABS. Toque em **RÉ** com o carro parado para dar ré.
+  - **Manual fácil**: arraste a alavanca pelo H. A embreagem é automática, a redução que estouraria o motor é recusada e o motor não morre. Freios com ABS.
+  - **Manual completo**: segure um botão de volume para pisar na embreagem. Ao soltar, a embreagem volta sozinha: rápido até o ponto, devagar na faixa de acoplamento e mais depressa com o giro alto. Se o motor ameaçar morrer, ela segura no ponto. Na pausa, troque para **Embreagem na tela** se preferir o pedal deslizante. O ABS só existe se o carro tiver.
+- A alavanca só troca por arrasto. Encoste em qualquer lugar do câmbio e arraste: a manopla anda pelos trilhos do H e precisa passar pelo neutro para mudar de coluna. Um toque sem arrasto não engata. Sem embreagem no manual completo, a marcha arranha e a alavanca volta. O anel azul sugere a próxima marcha e o conta-giros pisca na hora de subir.
+- Os botões de volume só viram embreagem no manual completo, durante a corrida. Nos outros casos ajustam o volume do jogo, que também tem os botões − e + na pausa.
+- A tela mostra só o que o nível usa. O freio de mão aparece com o carro parado e, com assistência, solta sozinho ao acelerar engatado. **Partida** só aparece com o motor desligado.
+- Em paisagem, segure o telefone como volante: 40° de inclinação esterçam tudo no Atlas 1.6 e 36° no Turbo, com resposta suave perto do centro. Ajuste o centro na pausa. Se preferir setas, desligue a inclinação na pausa. As setas entram em rampa para um toque curto não jogar o volante no batente. O controle combina gravidade, acelerômetro e giroscópio. A vibração por pulsos depende do aparelho.
 - Na ladeira, puxe o freio de mão, encontre o ponto e dê torque antes de soltá-lo. Se o motor morrer, desacople a transmissão e toque em **Partida**.
-- Teclado adicional: M alterna assistência, 1–5, N e R selecionam marchas, I dá partida, V troca câmera, O abre a oficina, P pausa e Backspace recoloca o carro. Espaço alterna o freio de mão.
+- Teclado adicional: M passa para o próximo nível, 1–5, N e R selecionam marchas, I dá partida, V troca câmera, O abre a oficina, P pausa e Backspace recoloca o carro. Espaço alterna o freio de mão.
 - Os reparos, o odômetro, os fluidos, o recorde, as preferências e o saldo ficam em `user://garagem.json`. A gambiarra aguenta menos esforço. A durabilidade da peça de desmanche é sorteada. Peças reforçadas têm uma reserva maior de resistência.
 
 ## Na oficina e nos classificados
@@ -45,7 +51,7 @@ Depois da corrida, percorra os sintomas com as setas. Toque em **Ouvir barulho n
 
 O botão **Usados** abre uma oferta por vez. Você tem 60 segundos para ligar, acelerar e conferir a lataria antes de pechinchar. Há duas versões do hatch. O 1.0 Turbo tem mais potência em alta, atraso de enchimento, ABS, menos vão livre e outra relação de direção. O negócio inclui entregar o carro atual. A segunda confirmação paga a diferença, troca o carro e reinicia a corrida. A inspeção não remove defeitos. A próxima oferta muda após terminar a corrida ou fechar a troca.
 
-Para praticar, abra a pausa antes da largada e selecione **Treinar na ladeira**. Esse treino usa o carro da garagem e não paga prêmio. Com os dois polegares ocupados, deslize da embreagem para a direita para soltar o freio de mão. Se o cabo romper, o modo assistido fica indisponível e o engate exige acertar a rotação.
+Para praticar, abra a pausa antes da largada e selecione **Treinar na ladeira**. Esse treino usa o carro da garagem e não paga prêmio. Com a embreagem na tela e os dois polegares ocupados, deslize da embreagem para a direita para soltar o freio de mão. Se o cabo romper, os níveis assistidos ficam indisponíveis até o reparo e o engate exige acertar a rotação.
 
 ## Testes e exportação
 

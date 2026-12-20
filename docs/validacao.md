@@ -4,16 +4,18 @@ Ambiente de desenvolvimento com Godot 4.7.2, Jolt, física a 120 Hz e renderiza�
 
 | Ensaio | Resultado observado |
 | --- | --- |
-| Mecânica | 15 verificações, incluindo perda de compressão após redução, sincronização sem cabo, superaquecimento, freios e reparos |
+| Mecânica | 21 verificações, incluindo embreagem por botão, ABS por nível, recusa de redução perigosa, migração da garagem, perda de compressão após redução, sincronização sem cabo, superaquecimento, freios e reparos |
 | Aceleração sem esterçar | Colisão na curva com avaria da barra de direção e do radiador |
-| Frenagem sem ABS | Rodas bloqueadas por 0,66 s com início a 35,3 km/h |
+| Frenagem sem ABS | No manual completo, rodas bloqueadas por 0,90 s com início a 43,1 km/h |
+| Frenagem com ABS | No automático, nenhuma roda parada a partir de 49,6 km/h até a parada |
 | Ladeira | Recuo de 3,6 cm em três segundos e saída a 21 km/h |
-| Corrida com dois adversários | Duas voltas em 1min52s53, primeiro lugar, R$ 1.400 e abertura da oficina |
+| Arrancada pelo botão de volume | Soltar o botão sem acelerar leva o carro a 6,9 km/h em 4 s sem apagar; troca para a 2ª no manual fácil sem arranhar |
+| Corrida com dois adversários | Duas voltas em 1min51s90, segundo lugar, R$ 900 e abertura da oficina |
 | Classificados | 20 ofertas simuladas, com perda financeira e defeitos herdados verificados |
-| Interface | 9 verificações sem tela e uma adicional de áudio com renderização e saída de áudio virtual |
+| Interface | 17 verificações sem tela, incluindo escolha de nível, ré, arrasto pelo H, toque sem arrasto, arranhado e botões de volume, e uma adicional de áudio com renderização e saída de áudio virtual |
 | Android | Exportação ARM64, assinatura de teste v2 e v3 válida, manifesto com permissão de vibração, 28 WAVs importados e duas fichas JSON |
 
-A cena e os scripts compilados, extraídos do APK, também abriram na Godot para Linux em 1600 × 720. A validação móvel ainda exige instalação no aparelho, medição térmica e de tempo por quadro, confirmação da sensibilidade do volante e teste das pulsações no motor de vibração físico.
+A cena e os scripts compilados, extraídos do APK, também abriram na Godot para Linux em 1600 × 720. A validação móvel ainda exige instalação no aparelho, medição térmica e de tempo por quadro, confirmação da sensibilidade do volante com 40° de inclinação, teste dos botões de volume em aparelhos de fabricantes diferentes e teste das pulsações no motor de vibração físico.
 
 ## Escopo
 

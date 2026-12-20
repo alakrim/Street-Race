@@ -71,6 +71,10 @@ func tato(m,dt):
 		novo = "estol"
 		tempo = 0.18
 		duracao = 116
+	elif m.corte and m.ligado:
+		novo = "corte"
+		tempo = 0.07
+		duracao = 24
 	elif absf(m.pedal-m.ponto)<0.048 and m.marcha!=0:
 		novo = "ponto"
 		tempo = 0.11

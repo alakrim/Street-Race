@@ -5,7 +5,7 @@
   "torque_nm": [[0,0],[600,72],[1100,98],[2000,122],[3200,141],[4100,136],[5300,119],[6200,94],[6600,0]],
   "marchas": [0.0,3.455,1.944,1.286,0.969,0.805],
   "re": 3.167, "diferencial": 4.111, "corte": 6500,
-  "direcao": {"graus":55.0,"folga":0.052,"atraso":0.14,"esterco":32.0},
+  "direcao": {"graus":40.0,"folga":0.052,"atraso":0.14,"esterco":32.0},
   "abs": false, "vao_livre": 0.135,
   "historico": {"fumaca":"limpa","pintura":[],"ruidos":[],"sinistros":[]},
   "ia": {"confiabilidade":0.91,"carga_termica":1.1}

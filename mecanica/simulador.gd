@@ -7,8 +7,11 @@ var s := {
 	"versao":1,"turbo":false,"anuncio":0,"divida":0,"orcamento":-1, "saldo":3200, "km":0.0, "melhor":0.0, "temp":78.0,
 	"temp_disco":33.0, "temp_freio":32.0, "agua":1.0, "oleo":1.0,
 	"litros":36.0, "carga":1.0, "desvio":0.0, "falhas":{}, "desgaste":{},
-	"resistencia":{}, "historico":{}, "ajuda":true, "som":true, "sensor":true
+	"resistencia":{}, "historico":{}, "nivel":0, "novato":true, "emb_tela":false,
+	"volume":0.8, "som":true, "sensor":true
 }
+# Níveis de direção: 0 automático, 1 manual fácil, 2 manual completo.
+const NIVEIS := ["Automático","Manual fácil","Manual completo"]
 var eventos: Array[String] = []
 var marcha := 1
 var rpm := 950.0
@@ -24,10 +27,37 @@ var freio_util := 1.0
 var troca := 0.0
 var corte := false
 var pressao := 0.0
+var tecla := 0.0
 
 func configurar():
 	var arquivo := "turbo" if s.turbo else "atlas"
 	ficha = JSON.parse_string(FileAccess.get_file_as_string("res://mecanica/"+arquivo+".json"))
+
+# Com o cabo rompido não há embreagem, então nenhuma assistência funciona.
+func auxilio() -> int:
+	return 2 if s.falhas.has("cabo") else s.nivel
+
+func tem_abs() -> bool:
+	return ficha.abs or s.nivel<2
+
+# Embreagem por botão (volume ou tecla). Pisa rápido e solta sozinha:
+# acima do ponto solta depressa; dentro da faixa de acoplamento solta mais
+# devagar quando o giro está baixo e segura se o motor ameaça morrer.
+func embreagem_botao(segurando: bool, dt: float, roda: float) -> float:
+	if segurando:
+		tecla = minf(1.0,tecla+dt*9.0)
+		return tecla
+	var taxa := 4.0
+	if marcha!=0 and ligado and tecla<=ponto+0.22:
+		var alvo := absf(roda*relacao(marcha)*RPM)
+		if absf(alvo-rpm)<250:
+			taxa = 4.0
+		elif rpm<800:
+			taxa = 0.0
+		else:
+			taxa = lerpf(0.3,1.7,clampf((rpm-1050)/1300,0,1))
+	tecla = maxf(0.0,tecla-dt*taxa)
+	return tecla
 
 func _init():
 	configurar()
@@ -39,8 +69,6 @@ func _init():
 func danificar(id: String):
 	if not s.falhas.has(id):
 		s.falhas[id] = snappedf(s.km,0.01)
-		if id=="cabo":
-			s.ajuda = false
 		eventos.append(id)
 
 func gastar(id: String, quantidade: float):
@@ -87,6 +115,10 @@ func engatar(m: int, roda: float, embreagem: float, assistida := false) -> bool:
 		embreagem = 0.0
 		assistida = false
 	var alvo := roda * relacao(m) * RPM
+	# A assistência recusa a marcha que arranharia ou estouraria o motor.
+	if assistida and m != 0 and (alvo < -450 or alvo > ficha.corte+300):
+		eventos.append("recusada")
+		return false
 	var tolerancia := 95 if s.falhas.has("sincrono") else 285
 	if m != 0 and (alvo < -450 or (not assistida and embreagem < 0.85 and absf(alvo-rpm) > tolerancia)):
 		eventos.append("arranhou")
@@ -135,12 +167,13 @@ func termica(dt: float, gas: float, v: float, freio: float):
 	gastar("pneus",dt*absf(v)*(0.000001 + absf(s.desvio)*0.002 + (0.001 if travou else 0.0)))
 
 # roda em rad/s, v em m/s, torque no eixo de entrada do câmbio em N·m.
-func passo(dt: float, roda: float, v: float, gas: float, emb: float, freio: float, volante: float, assistida: bool) -> float:
+# assistida cuida da embreagem; trocas também escolhe as marchas.
+func passo(dt: float, roda: float, v: float, gas: float, emb: float, freio: float, volante: float, assistida: bool, trocas := true) -> float:
 	termica(dt,gas,v,freio)
 	var d: Dictionary = ficha.direcao
 	var pedido: float = signf(volante)*maxf(0,absf(volante)-d.folga)/(1.0-d.folga)
 	direcao = lerpf(direcao,clampf(pedido+s.desvio,-1,1),1-exp(-dt/d.atraso))
-	travou = not ficha.abs and freio*freio_util > 0.86 and absf(v)>3 and absf(roda)*ficha.raio_m < absf(v)*0.35
+	travou = not tem_abs() and freio*freio_util > 0.86 and absf(v)>3 and absf(roda)*ficha.raio_m < absf(v)*0.35
 	ponto = clampf(0.53+s.desgaste.disco*0.13-(s.temp_disco-35)*0.0008,0.24,0.77)
 	gastar("cabo",maxf(0,emb-ultimo_pedal)/9500.0)
 	ultimo_pedal = emb
@@ -150,7 +183,7 @@ func passo(dt: float, roda: float, v: float, gas: float, emb: float, freio: floa
 	pedal = emb
 	troca = maxf(troca-dt,0)
 	if assistida and marcha != 0:
-		if troca == 0 and marcha > 0:
+		if trocas and troca == 0 and marcha > 0:
 			if roda*relacao(marcha)*RPM > 5250 and marcha < 5 and absf(v)>9:
 				engatar(marcha+1,roda,1,true)
 			elif marcha > 1 and absf(roda*relacao(marcha)*RPM) < 1720:
@@ -179,7 +212,8 @@ func passo(dt: float, roda: float, v: float, gas: float, emb: float, freio: floa
 			gastar("bloco",dt*1.6)
 	var acelerador := maxf(gas,clampf((990-rpm)/480,0,0.68))
 	if troca > 0:
-		acelerador = 0.0
+		# Na redução assistida, acelera para igualar o giro antes de acoplar.
+		acelerador = 1.0 if assistida and marcha != 0 and alvo > rpm+150 else 0.0
 	corte = rpm > ficha.corte
 	var motor := 0.0 if corte else curva(rpm)*acelerador
 	if s.turbo:

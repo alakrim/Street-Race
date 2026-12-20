@@ -21,6 +21,14 @@ static func carregar(s: Dictionary, caminho := ARQ) -> bool:
 	# Atualiza garagens anteriores à introdução dos usados.
 	for chave in ["turbo","anuncio","divida","orcamento"]:
 		if not dados.has(chave): dados[chave] = s[chave]
+	# Garagens anteriores aos níveis: assistido vira automático, manual vira completo.
+	if not dados.has("nivel"):
+		dados.nivel = 0 if dados.get("ajuda",true) else 2
+		dados.novato = false
+	dados.erase("ajuda")
+	for chave in ["novato","emb_tela","volume"]:
+		if not dados.has(chave): dados[chave] = s[chave]
+	dados.nivel = clampi(int(dados.nivel),0,2)
 	if not dados.get("resistencia") is Dictionary or not dados.get("desgaste") is Dictionary:
 		return false
 	for id in ["tuchos","aneis","bicos","cabo"]:

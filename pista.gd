@@ -30,6 +30,7 @@ var treino := false
 var quente := false
 var escape
 var ruido_em := 0.0
+var tremor := 0.0
 
 func _ready():
 	if OS.has_feature("mobile"):
@@ -39,7 +40,7 @@ func _ready():
 	if not teste:
 		Garagem.carregar(sim.s)
 		sim.configurar()
-	if not sim.s.ajuda or sim.s.falhas.has("cabo"): sim.marcha = 0
+	if sim.auxilio()==2: sim.marcha = 0
 	if sim.s.falhas.has("bloco") or sim.s.litros<=0:
 		sim.ligado = false
 		sim.rpm = 0
@@ -89,6 +90,8 @@ func _ready():
 	add_child(camada)
 	camada.add_child(hud)
 	hud.iniciar(self)
+	if sim.s.novato and not teste:
+		hud.abrir("nivel")
 
 func fumaca(alvo):
 	var nuvem := CPUParticles3D.new()
@@ -130,7 +133,7 @@ func recolocar():
 	comandos.mao = true
 	if iniciou:
 		tempo += 3
-	hud.mensagem("Solte o freio de mão para sair")
+	hud.mensagem(hud.dica_saida())
 
 func treinar():
 	treino = true
@@ -140,7 +143,10 @@ func treinar():
 	comandos.mao = true
 	for rival in rivais:
 		rival.comandos.mao = true
-	hud.mensagem("Segure o carro no ponto, acelere e solte o freio de mão",4.0)
+	if sim.auxilio()<2:
+		hud.mensagem("Acelere: o freio de mão solta sozinho quando o carro tiver força",4.0)
+	else:
+		hud.mensagem("Segure o carro no ponto, acelere e solte o freio de mão",4.0)
 
 func reiniciar():
 	salvar()
@@ -164,6 +170,7 @@ func ambiente(dt):
 		if pos==k and ultima_lombada!=k:
 			ultima_lombada = k
 			som.vibrar(83)
+			tremor = clampf(carro.speed/10,0.3,1.0)
 			if carro.speed>8:
 				sim.impacto("fundo",carro.speed*0.135/sim.ficha.vao_livre)
 		if abs(pos-k)>6 and ultima_lombada==k:
@@ -195,10 +202,13 @@ func eventos():
 						som.fala("impacto",r)
 			"arranhou":
 				som.efeito("raspa")
-				hud.mensagem("Arranhou! Pise até o fim na embreagem")
+				hud.mensagem(hud.dica_arranhou())
 				som.vibrar(92)
+			"recusada":
+				hud.mensagem("Marcha recusada   •   Rotação ou velocidade não permitem")
+				som.vibrar(40)
 			"apagou":
-				hud.mensagem("Motor apagou   •   Pise na embreagem e dê partida")
+				hud.mensagem("Motor apagou   •   Toque em PARTIDA")
 				som.vibrar(142)
 			"partida": som.efeito("partida")
 		som.fala(id,carro)
@@ -244,7 +254,7 @@ func _physics_process(dt):
 			resultado = "%dº lugar    /    %s    /    + R$ %d"%[lugar,relogio(),premio]
 			hud.abrir("oficina")
 
-func _process(_dt):
+func _process(dt):
 	visual.frear(comandos.freio>0.04 or comandos.mao)
 	var z := carro.basis.z
 	var x := carro.basis.x
@@ -257,4 +267,10 @@ func _process(_dt):
 	elif vista==2:
 		camera.position = carro.position-z*0.7+carro.basis.y*1.29
 		alvo = camera.position-z*20-Vector3.UP*2.1
+	# Campo de visão abre com a velocidade; lombada dá um tranco curto.
+	var fov := 61.0 if vista==2 else 61.0+clampf(carro.speed*0.32,0,11)
+	camera.fov = lerpf(camera.fov,fov,1-exp(-3*dt))
+	if tremor>0:
+		camera.position += Vector3(randf_range(-1,1),randf_range(-1,1),0)*tremor*0.05
+		tremor = move_toward(tremor,0,dt*3)
 	camera.look_at(alvo)

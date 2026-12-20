@@ -21,28 +21,88 @@ func tocar(id: String):
 	j.hud.toque(3,xy,1)
 	j.hud.toque(3,xy,-1)
 
+# Arrasta um dedo a partir de um ponto, passando pelos deslocamentos.
+func arrastar(dedo: int,inicio: Vector2,passos: Array):
+	j.hud.toque(dedo,inicio,1)
+	for d in passos:
+		j.hud.toque(dedo,inicio+d,0)
+	j.hud.toque(dedo,inicio+passos[-1],-1)
+
 func foto(nome):
 	if "--foto" in OS.get_cmdline_user_args():
-		root.get_texture().get_image().save_png("user://"+nome+".png")
+		var sufixo := "_inclinacao" if "--inclinacao" in OS.get_cmdline_user_args() else ""
+		root.get_texture().get_image().save_png("user://"+nome+sufixo+".png")
 
 func verificar():
 	for i in 12:
 		await process_frame
 	var hud = j.hud
-	foto("largada")
-	tocar("assist")
-	var xy: Vector2 = hud.areas.emb.position+Vector2(39,9)
+	if "--inclinacao" in OS.get_cmdline_user_args():
+		hud.sensor = true
+		for i in 2: await process_frame
+	foto("automatico")
+	tocar("re")
+	exigir(j.sim.marcha==-1,"Ré no automático")
+	tocar("re")
+	hud.abrir("nivel")
+	for i in 2: await process_frame
+	foto("escolha")
+	tocar("escolha1")
+	exigir(j.sim.s.nivel==1 and not j.sim.s.novato and hud.tela=="pista" and not paused,"Escolha do nível na primeira vez")
+	for i in 2: await process_frame
+	foto("manual_facil")
+	var centro: Vector2 = hud.areas.cambio.get_center()
+	arrastar(2,centro,[Vector2(0,30),Vector2(0,112)])
+	exigir(j.sim.marcha==2,"Manual fácil troca sem embreagem")
+	tocar("pausa")
+	for i in 2: await process_frame
+	tocar("nivel2")
+	tocar("embreagem")
+	exigir(j.sim.s.nivel==2 and j.sim.s.emb_tela and j.sim.marcha==0,"Manual completo pela pausa")
+	tocar("continuar")
+	for i in 2: await process_frame
+	var xy: Vector2 = hud.areas.emb.position+Vector2(46,9)
 	hud.toque(0,xy,1)
-	hud.toque(1,hud.areas.gas.get_center(),1)
+	var gas: Vector2 = hud.areas.gas.get_center()
+	hud.toque(1,gas,1)
 	hud.medir(0.01)
-	exigir(j.comandos.gas==0.5 and j.comandos.emb==1.0,"Dois pedais simultâneos")
-	hud.toque(1,xy,-1)
-	hud.toque(2,hud.areas.cambio.get_center(),1)
-	var alvo: Vector2 = hud.areas.cambio.get_center()-Vector2(56,48)
-	hud.toque(2,alvo,0)
-	hud.toque(2,alvo,-1)
-	exigir(j.sim.marcha==1 and not j.sim.s.ajuda,"Arrasto em H até primeira")
+	exigir(absf(j.comandos.gas-0.5/0.85)<0.01 and j.comandos.emb==1.0,"Dois pedais simultâneos")
+	hud.toque(1,gas,-1)
+	centro = hud.areas.cambio.get_center()
+	var primeira := centro+Vector2(-60,-56)
+	hud.toque(2,primeira,1)
+	hud.toque(2,primeira,-1)
+	exigir(j.sim.marcha==0,"Toque sem arrasto não engata")
+	arrastar(2,centro,[Vector2(-30,0),Vector2(-60,0),Vector2(-60,-30),Vector2(-60,-56),Vector2(0,-56)])
+	exigir(j.sim.marcha==1 and hud.alavanca.x==-1,"Arrasto em H até primeira, preso no trilho")
 	hud.toque(0,xy,-1)
+	for i in 60: hud.medir(1.0/120)
+	j.sim.eventos.clear()
+	arrastar(2,centro,[Vector2(0,30),Vector2(0,112)])
+	exigir(j.sim.marcha==0 and hud.alavanca.y==0.5 and j.sim.eventos.has("arranhou"),"Sem embreagem, a 2ª arranha e a alavanca volta")
+	tocar("pausa")
+	for i in 2: await process_frame
+	tocar("embreagem")
+	var tecla := InputEventKey.new()
+	tecla.keycode = KEY_VOLUMEUP
+	tecla.pressed = true
+	var volume: float = j.sim.s.volume
+	hud._input(tecla)
+	tecla.pressed = false
+	hud._input(tecla)
+	exigir(not j.sim.s.emb_tela and is_equal_approx(j.sim.s.volume,volume+0.1),"Volume ajusta o som na pausa")
+	tocar("continuar")
+	for i in 2: await process_frame
+	foto("manual_completo")
+	tecla.keycode = KEY_VOLUMEDOWN
+	tecla.pressed = true
+	hud._input(tecla)
+	for i in 30: hud.medir(1.0/120)
+	var pisada: float = j.comandos.emb
+	tecla.pressed = false
+	hud._input(tecla)
+	hud.medir(1.0/120)
+	exigir(pisada>0.99 and j.comandos.emb>0.9 and is_equal_approx(j.sim.s.volume,volume+0.1),"Volume vira embreagem e solta aos poucos")
 	tocar("mao")
 	exigir(j.comandos.mao,"Freio de mão")
 	tocar("pausa")
@@ -53,6 +113,8 @@ func verificar():
 	var falas := [0]
 	if j.som.fala3d:
 		j.som.fala3d.finished.connect(func(): falas[0]+=1)
+	# O arranhado anterior acionou uma fala; zera o intervalo entre falas.
+	j.som.espera = 0
 	tocar("oficina")
 	for i in 3: await process_frame
 	foto("oficina")
