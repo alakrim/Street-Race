@@ -18,6 +18,15 @@ static func carregar(s: Dictionary, caminho := ARQ) -> bool:
 	var dados = JSON.parse_string(FileAccess.get_file_as_string(caminho))
 	if not dados is Dictionary or dados.get("versao")!=s.versao:
 		return false
+	# Atualiza garagens anteriores à introdução dos usados.
+	for chave in ["turbo","anuncio","divida","orcamento"]:
+		if not dados.has(chave): dados[chave] = s[chave]
+	if not dados.get("resistencia") is Dictionary or not dados.get("desgaste") is Dictionary:
+		return false
+	for id in ["tuchos","aneis","bicos","cabo"]:
+		if not dados.resistencia.has(id):
+			dados.resistencia[id] = 1.0
+			dados.desgaste[id] = 0.0
 	for chave in s:
 		if not dados.has(chave) or typeof(dados[chave])!=typeof(s[chave]) and not (typeof(s[chave]) in [TYPE_INT,TYPE_FLOAT] and typeof(dados[chave]) in [TYPE_INT,TYPE_FLOAT]):
 			return false

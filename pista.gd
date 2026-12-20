@@ -26,12 +26,20 @@ var resultado := ""
 var autosave := 0.0
 var ultima_lombada := -1
 var teste := false
+var treino := false
 var quente := false
+var escape
+var ruido_em := 0.0
 
 func _ready():
+	if OS.has_feature("mobile"):
+		# Preserva o HUD em resolução nativa e reduz só a cena 3D.
+		get_viewport().scaling_3d_scale = clampf(720.0/maxf(1,DisplayServer.window_get_size().y),0.50,1.0)
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	if not teste:
 		Garagem.carregar(sim.s)
-	if not sim.s.ajuda: sim.marcha = 0
+		sim.configurar()
+	if not sim.s.ajuda or sim.s.falhas.has("cabo"): sim.marcha = 0
 	if sim.s.falhas.has("bloco") or sim.s.litros<=0:
 		sim.ligado = false
 		sim.rpm = 0
@@ -43,7 +51,7 @@ func _ready():
 	add_child(carro)
 	visual = preload("res://mundo/atlas.gd").new()
 	carro.add_child(visual)
-	visual.montar(carro)
+	visual.montar(carro,Color("40bfa8") if sim.s.turbo else Color("ec4921"))
 	add_child(camera)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-47,-35,0)
@@ -57,6 +65,11 @@ func _ready():
 
 	camera.doppler_tracking = Camera3D.DOPPLER_TRACKING_PHYSICS_STEP
 	vapor = fumaca(carro)
+	escape = fumaca(carro)
+	escape.position = Vector3(-0.5,0.23,2.1)
+	escape.direction = Vector3.BACK
+	escape.initial_velocity_min = 1.8
+	escape.initial_velocity_max = 2.5
 	var calcada := Node3D.new()
 	calcada.name = "Calcada"
 	calcada.position = pista.ponto(116,-8.4,1.9)
@@ -119,6 +132,16 @@ func recolocar():
 		tempo += 3
 	hud.mensagem("Solte o freio de mão para sair")
 
+func treinar():
+	treino = true
+	pos = 88
+	resultado = ""
+	carro.reposicionar(pista,pos)
+	comandos.mao = true
+	for rival in rivais:
+		rival.comandos.mao = true
+	hud.mensagem("Segure o carro no ponto, acelere e solte o freio de mão",4.0)
+
 func reiniciar():
 	salvar()
 	get_tree().reload_current_scene()
@@ -134,7 +157,7 @@ func ambiente(dt):
 	var passo := posmod(i-pos+pista.n/2,pista.n)-int(pista.n/2)
 	metros += passo
 	pos = i
-	carro.atrito = 0.66 if pos>490 and pos<555 else 1.0
+	pista.piso(carro,pos)
 	for k in pista.lombadas:
 		if pos==k-33 and passo>0:
 			hud.mensagem("Lombada adiante   •   Reduza para 25 km/h")
@@ -147,7 +170,7 @@ func ambiente(dt):
 			ultima_lombada = -1
 	if pos==112 and passo>0:
 		som.fala("pedestre",get_node("Calcada"))
-	vapor.emitting = sim.s.temp>106 or sim.s.falhas.has("junta")
+	vapor.emitting = sim.s.temp>106 or (sim.s.falhas.has("radiador") and sim.s.agua>0.05 and sim.s.temp>80)
 	if sim.s.temp>106 and not quente:
 		hud.mensagem("Temperatura alta   •   Alivie o acelerador")
 		som.fala("calor",carro)
@@ -183,9 +206,22 @@ func eventos():
 
 func _physics_process(dt):
 	hud.medir(dt)
+	ruido_em -= dt
+	if sim.ligado and sim.s.falhas.has("tuchos") and ruido_em<=0:
+		som.efeito("tec")
+		ruido_em = 1.6
+	var cor: String = "branca" if sim.s.falhas.has("junta") else sim.s.historico.fumaca
+	escape.emitting = sim.ligado and cor!="limpa" and comandos.gas>0.4
+	if escape.emitting: escape.color = preload("res://mecanica/usados.gd").COR[cor]
 	eventos()
-	if not iniciou and comandos.gas>0.08 and sim.ligado and not comandos.mao and sim.marcha>0:
+	if not treino and not iniciou and ((comandos.gas>0.08 and sim.ligado and not comandos.mao and sim.marcha>0) or absf(carro.local_velocity.z)>1.0):
 		iniciou = true
+	if treino:
+		ambiente(dt)
+		if pos>=112 and pos<150 and resultado=="":
+			resultado = "Arrancada concluída"
+			hud.mensagem("Boa saída! Volte à corrida pela pausa.",4.0)
+		return
 	if iniciou and resultado=="":
 		tempo += dt
 		ambiente(dt)
@@ -200,7 +236,9 @@ func _physics_process(dt):
 		volta = 2 if metros>=pista.n else 1
 		if metros>=pista.n*2:
 			var premio: int = [0,1400,900,570][lugar]
-			sim.s.saldo += premio
+			premio = Oficina.premiar(sim.s,premio)
+			sim.s.anuncio += 1
+			hud.usados = null
 			if sim.s.melhor==0 or tempo<sim.s.melhor:
 				sim.s.melhor = tempo
 			resultado = "%dº lugar    /    %s    /    + R$ %d"%[lugar,relogio(),premio]

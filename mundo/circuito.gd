@@ -3,6 +3,7 @@ const Lote = preload("res://mundo/lote.gd")
 const LARGURA := 7.3
 var pontos := PackedVector3Array()
 var tangentes := PackedVector3Array()
+var pocas := [[134,3.8],[317,-3.3],[694,3.75]]
 var lombadas := [182, 601]
 var n := 0
 var cursor := Vector3.ZERO
@@ -91,6 +92,10 @@ func construir():
 				for j in range(-14,14):
 					var a := ponto(0,j*0.5,0.021)+tangentes[0]*k*0.5
 					pintura.quad(a+tangentes[0]*0.5,a+tangentes[0]*0.5+Vector3.RIGHT*0.5,a+Vector3.RIGHT*0.5,a,Color.WHITE if (k+j)%2==0 else Color("262423"))
+	for poca in pocas:
+		for j in range(-5,5):
+			var raio := sqrt(1.0-pow((j+0.5)/5.0,2))*1.84
+			faixa(pintura,poca[0]+j,poca[1]-raio,poca[1]+raio,0.02,Color("79818a") if j%3 else Color("939fad"))
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_texture = load("res://mundo/asfalto.png")
@@ -98,3 +103,15 @@ func construir():
 	via.fechar(self,mat,false)
 	muro.fechar(self)
 	pintura.fechar(self,null,false)
+
+func piso(veiculo, i: int):
+	veiculo.atrito = 0.66 if i>490 and i<555 else 1.0
+	for poca in pocas:
+		if abs(i-poca[0])>5: continue
+		var lateral := direita(i).dot(veiculo.position-pontos[i])
+		var lado: float = poca[1]-lateral
+		if absf(lado)<2.1:
+			veiculo.atrito = 0.53
+			# Arrasto assimétrico no pneu que entrou na água.
+			var forca: Vector3 = -veiculo.linear_velocity*minf(125,veiculo.speed*6)
+			veiculo.apply_force(forca,direita(i)*signf(lado)*0.72)

@@ -1,0 +1,12 @@
+{
+  "modelo": "Atlas 1.0 Turbo",
+  "motor": "4 cilindros em linha, 16 válvulas, turbo e injeção multiponto",
+  "massa_kg": 1018, "raio_m": 0.292,
+  "torque_nm": [[0,0],[600,62],[1100,76],[2000,94],[3200,103],[4100,104],[5300,99],[6200,93],[6800,0]],
+  "re": 3.455, "marchas": [0.0,3.455,2.095,1.387,1.026,0.813],
+  "diferencial": 3.889, "corte": 6700, "pressao_bar": 0.74,
+  "direcao": {"graus":44.0,"folga":0.028,"atraso":0.094,"esterco":33.0},
+  "abs":true,"vao_livre":0.114,
+  "historico":{"fumaca":"limpa","pintura":[],"ruidos":[],"sinistros":[]},
+  "ia":{"confiabilidade":0.82,"carga_termica":1.27}
+}

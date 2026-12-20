@@ -900,11 +900,12 @@ func process_axle_drive(axle : Axle, torque : float, drive_inertia : float, delt
 		torque = 0.0
 		drive_inertia = 0.0
 	
-	var allow_abs := front_abs_pulse_time > 0.0
+	var allow_abs := (front_abs_pulse_time if axle == front_axle else rear_abs_pulse_time) > 0.0
+	var axle_brake := brake_force
 	
 	## If the handbrake in engaged, disable the antilock brakes
-	if axle.handbrake:
-		brake_force += handbrake_force
+	if axle.handbrake and handbrake_force > 0.0:
+		axle_brake += handbrake_force
 		allow_abs = false
 	
 	## If enough torque is applied to the axle, lock to wheel speeds and add
@@ -925,8 +926,8 @@ func process_axle_drive(axle : Axle, torque : float, drive_inertia : float, delt
 	var rotation_sum := 0.0
 	var split := (axle.rotation_split + 1.0) * 0.5
 	axle.applied_split = axle.rotation_split
-	rotation_sum += axle.wheels[0].process_torque(torque * split, drive_inertia, brake_force * 0.5 * axle.brake_bias, allow_abs, delta)
-	rotation_sum += axle.wheels[1].process_torque(torque * (1.0 - split), drive_inertia, brake_force * 0.5 * axle.brake_bias, allow_abs, delta)
+	rotation_sum += axle.wheels[0].process_torque(torque * split, drive_inertia, axle_brake * 0.5 * axle.brake_bias, allow_abs, delta)
+	rotation_sum += axle.wheels[1].process_torque(torque * (1.0 - split), drive_inertia, axle_brake * 0.5 * axle.brake_bias, allow_abs, delta)
 	axle.rotation_split = clampf(rotation_sum, -1.0, 1.0)
 
 func process_forces(delta : float) -> void:

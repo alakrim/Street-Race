@@ -9,6 +9,7 @@ var parado := 0.0
 var visual
 var vapor
 var chegou := false
+var ultimo := -1
 
 func iniciar(circuito,lado: float,inicio: int):
 	pista = circuito
@@ -26,6 +27,10 @@ func pilotar(dt: float, jogador: Node3D):
 	var i: int = pista.proximo(position,pos)
 	metros += posmod(i-pos+pista.n/2,pista.n)-int(pista.n/2)
 	pos = i
+	pista.piso(self,pos)
+	if pos in pista.lombadas and speed>8 and ultimo!=pos:
+		ultimo = pos
+		motor.impacto("fundo",speed)
 	if metros>=pista.n*2:
 		chegou = true
 	var avaria: bool = motor.s.temp>118 or not motor.ligado
@@ -39,9 +44,12 @@ func pilotar(dt: float, jogador: Node3D):
 	var curva: float = pista.tangentes[pos].angle_to(pista.tangentes[(pos+34)%pista.n])
 	var meta := lerpf(24,10.5,clampf(curva*0.98,0,1))*ritmo
 	for k in pista.lombadas:
-		if k-pos in range(-2,27):
+		if k-pos>=-2 and k-pos<37:
 			meta = minf(meta,7.8)
 	var outro := to_local(jogador.position)
+	if outro.z>0 and outro.z<13 and absf(outro.x)<3.5:
+		meta *= 1.1
+		motor.s.temp += dt*(1.0-motor.ficha.ia.confiabilidade)*comandos.gas*7.0
 	if outro.z<0 and outro.z>-8 and absf(outro.x)<2.1:
 		meta = minf(meta,jogador.speed*0.83)
 	if avaria or chegou:

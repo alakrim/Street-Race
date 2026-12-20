@@ -4,7 +4,7 @@ Protótipo de direção em português brasileiro. O Atlas 1.6 Mi tem tração di
 
 ![Largada na Vila Nova](docs/largada.png)
 
-[Ver diagnóstico da oficina](docs/oficina.png)
+[Oficina](docs/oficina.png) · [Classificados](docs/usados.png)
 
 ## Desenvolvimento
 
@@ -27,7 +27,7 @@ W acelera, S freia, A/D esterçam, C pisa na embreagem e espaço aciona o freio 
 
 ## Créditos
 
-[Godot Easy Vehicle Physics](https://github.com/DAShoe1/Godot-Easy-Vehicle-Physics) de David Shoemaker e colaboradores, revisão c392257f54f6ca537dc10bc5badad0c060f18982. Scripts de veículo e roda sob [MIT](addons/gevp/LICENSE). Alteração local para desligar ABS dianteiro quando o tempo de pulso é zero. Motor [Godot](https://godotengine.org/license/).
+[Godot Easy Vehicle Physics](https://github.com/DAShoe1/Godot-Easy-Vehicle-Physics) de David Shoemaker e colaboradores, revisão c392257f54f6ca537dc10bc5badad0c060f18982. Scripts de veículo e roda sob [MIT](addons/gevp/LICENSE). A adaptação local usa a configuração de ABS de cada eixo e isola o torque do freio de mão nas rodas traseiras. Motor [Godot](https://godotengine.org/license/).
 
 ## Como correr
 
@@ -39,6 +39,14 @@ Acelere para largar contra dois rivais. São duas voltas. As marcas laranja no m
 - Teclado adicional: M alterna assistência, 1–5, N e R selecionam marchas, I dá partida, V troca câmera, O abre a oficina, P pausa e Backspace recoloca o carro. Espaço alterna o freio de mão.
 - Os reparos, o odômetro, os fluidos, o recorde, as preferências e o saldo ficam em `user://garagem.json`. A gambiarra aguenta menos esforço. A durabilidade da peça de desmanche é sorteada. Peças reforçadas têm uma reserva maior de resistência.
 
+## Na oficina e nos classificados
+
+Depois da corrida, percorra os sintomas com as setas. Toque em **Ouvir barulho novamente** para associar o som à peça. Cada preço autoriza o serviço daquela peça. A oficina pode sugerir outra troca depois do reparo. Compare a sugestão com o diagnóstico. Se o saldo não cobrir o conserto mais barato, pode pedir um adiantamento. No máximo metade de cada prêmio é retida até a quitação.
+
+O botão **Usados** abre uma oferta por vez. Você tem 60 segundos para ligar, acelerar e conferir a lataria antes de pechinchar. Há duas versões do hatch. O 1.0 Turbo tem mais potência em alta, atraso de enchimento, ABS, menos vão livre e outra relação de direção. O negócio inclui entregar o carro atual. A segunda confirmação paga a diferença, troca o carro e reinicia a corrida. A inspeção não remove defeitos. A próxima oferta muda após terminar a corrida ou fechar a troca.
+
+Para praticar, abra a pausa antes da largada e selecione **Treinar na ladeira**. Esse treino usa o carro da garagem e não paga prêmio. Com os dois polegares ocupados, deslize da embreagem para a direita para soltar o freio de mão. Se o cabo romper, o modo assistido fica indisponível e o engate exige acertar a rotação.
+
 ## Testes e exportação
 
 Execute `bash testes/rodar.sh` no Linux. Com tela e áudio, execute também `godot --script testes/interface.gd` para exercitar a reprodução dos sons. Acrescente `-- --foto` para gravar capturas no diretório de dados do jogo.
@@ -49,6 +57,8 @@ A fonte Barlow Condensed usa [SIL OFL](interface/OFL.txt). Os WAVs são sintéti
 
 ## Validação em aparelho
 
-Antes de considerar a meta de desempenho cumprida, medir o tempo de quadro no Android em modo de produção, com três veículos na ladeira, fumaça ligada e áudio ativo. Registrar modelo, GPU, resolução e percentis de tempo por quadro após aquecimento. A 60 FPS o orçamento é de 16,67 ms por quadro. Conferir o sentido da inclinação nas duas orientações suportadas pelo aparelho, o comportamento da vibração no ponto e o retorno do jogo depois de bloquear a tela.
+Antes de considerar a meta de desempenho cumprida, medir o tempo de quadro no Android em modo de produção, com três veículos na ladeira, fumaça ligada e áudio ativo. Registrar modelo, GPU, resolução e percentis de tempo por quadro após aquecimento. A 60 FPS o orçamento é de 16,67 ms por quadro. Conferir o sentido da inclinação com o telefone em paisagem, o comportamento da vibração no ponto e o retorno do jogo depois de bloquear a tela.
 
 A física é uma aproximação destinada ao jogo. O circuito e os parâmetros mecânicos são fictícios. Os tempos térmicos e de desgaste foram comprimidos. As falhas e os reparos não servem como instruções de manutenção ou direção de um veículo real.
+
+[Resultados dos ensaios e limites desta versão](docs/validacao.md)

@@ -2,6 +2,10 @@ extends RefCounted
 
 # Sintoma e causa ficam juntos para a oficina também servir como diário de bordo.
 const PECAS = {
+ "cabo": ["Cabo da embreagem", "Pedal sem resistência", "O cabo rompeu por fadiga. Só é possível engatar em movimento igualando a rotação do motor e a do câmbio.", 180, "batida", 0.37, 0.42],
+ "aneis": ["Anéis de pistão", "Fumaça azul ao acelerar", "Os anéis gastos deixam passar óleo para a câmara. O nível cai e o motor pode travar.", 1380, "vapor", 0.36, 0.21],
+ "bicos": ["Bicos injetores", "Fumaça preta ao acelerar", "Bicos sem vedação enriquecem a mistura. Aumenta o consumo e o motor perde força.", 480, "patina", 0.47, 0.15],
+ "tuchos": ["Tuchos hidráulicos", "Tec-tec na marcha lenta", "A folga altera a abertura das válvulas. O motor rende menos e o comando pode se desgastar.", 420, "tec", 0.52, 0.19],
  "radiador": ["Radiador", "Vapor na dianteira", "A pancada abriu a colmeia. Sem líquido, o cabeçote pode empenar.", 440, "vapor", 0.50, 0.08],
  "barra": ["Barra de direção", "Carro puxando de lado", "A roda bateu na guia e mudou a convergência. Os pneus vão gastar por dentro.", 230, "batida", 0.21, 0.25],
  "disco": ["Disco de embreagem", "Giro sobe sem ganhar velocidade", "A meia embreagem gerou calor e gastou o revestimento. Pode perder a tração.", 540, "patina", 0.52, 0.38],
@@ -36,10 +40,33 @@ static func reparar(s: Dictionary, id: String, tipo: int) -> bool:
 		"barra": s.desvio = 0.0
 		"radiador", "junta": s.agua = 1.0
 		"disco": s.temp_disco = 30.0
+		"tuchos": s.historico.ruidos.clear()
+		"aneis", "bicos":
+			s.historico.fumaca = "limpa"
+			s.oleo = 1.0
 		"carter": s.oleo = 1.0
 		"tanque": s.litros = 36.0
 		"bateria": s.carga = 1.0
 		"freios": s.temp_freio = 35.0
+	if id=="junta": s.historico.fumaca = "limpa"
 	if not s.falhas.has("radiador") and not s.falhas.has("junta"):
 		s.temp = minf(s.temp, 90)
 	return true
+
+# Se faltar dinheiro, o jogador pode custear apenas o mínimo para correr.
+static func socorro(s: Dictionary) -> int:
+	var total := 60 if s.litros<1 else 0
+	for id in s.falhas:
+		total += preco(id,0)
+	return maxi(0,total-int(s.saldo))
+
+static func adiantar(s: Dictionary):
+	var falta := socorro(s)
+	s.divida += falta
+	s.saldo += falta
+
+static func premiar(s: Dictionary, valor: int) -> int:
+	var parcela := mini(int(s.divida),valor/2)
+	s.divida -= parcela
+	s.saldo += valor-parcela
+	return valor-parcela

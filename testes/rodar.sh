@@ -8,6 +8,6 @@ validar() {
   if grep -qE 'SCRIPT ERROR:|^ERROR:' "$log"; then exit 1; fi
 }
 validar --import
-for prova in mecanica pista ladeira interface corrida; do
+for prova in mecanica usados pista frenagem ladeira interface corrida; do
   validar --fixed-fps 30 --script "testes/$prova.gd"
 done

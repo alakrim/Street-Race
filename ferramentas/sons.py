@@ -42,3 +42,6 @@ for i,frase in enumerate([
     "Ih, morreu!", "Opa, deixa eu ligar de novo."
 ]):
     subprocess.run(["espeak-ng","-v","pt-br","-s","168","-p",str(35+(i//2)%4*9),"-w",str(Path("audio")/f"voz{i}.wav"),frase],check=True)
+
+fase=2*np.pi*np.cumsum(34+114*np.sin(t*np.pi)**2)/taxa
+salvar("acelerada",np.tanh(np.sin(fase)+.62*np.sin(fase*2)+.4*np.sin(fase*5))*np.sin(t*np.pi))

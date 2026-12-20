@@ -52,4 +52,17 @@ func _init():
 	m.impacto("fundo",14)
 	m.s.saldo = 0
 	verifica(m.s.falhas.has("carter") and not Oficina.reparar(m.s,"carter",2),"Raspada e saldo insuficiente")
+	m = Sim.new()
+	m.s.desgaste.cabo = 0.99999
+	m.ultimo_pedal = 0
+	m.passo(0.01,17,5,0.3,1,0,0,false)
+	verifica(m.s.falhas.has("cabo") and m.pedal==0 and not m.engatar(2,70,1,true),"Cabo rompido anula pedal e assistência")
+	m.rpm = 3100
+	verifica(m.engatar(2,3100/(m.RPM*m.relacao(2)),0),"Sincronização de emergência")
+	m = Sim.new()
+	m.impacto("fundo",14)
+	m.s.saldo = 0
+	var falta := Oficina.socorro(m.s)
+	Oficina.adiantar(m.s)
+	verifica(falta>0 and Oficina.reparar(m.s,"carter",0) and Oficina.premiar(m.s,570)==570-falta and m.s.divida==0,"Adiantamento de emergência e quitação")
 	quit(erros)

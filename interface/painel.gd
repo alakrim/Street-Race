@@ -21,6 +21,7 @@ var sensor := false
 var angulo := 0.0
 var zero := 0.0
 var selecao := 0
+var extra := ""
 var aviso := ""
 var restante := 0.0
 var w := 1280.0
@@ -29,6 +30,8 @@ var arrasto := -2
 var mapa := PackedVector2Array()
 var corpo := FontVariation.new()
 var caixas := {}
+var usados
+var laudo := "Inspecione antes de fechar negócio."
 
 func iniciar(alvo):
 	jogo = alvo
@@ -86,8 +89,19 @@ func abrir(destino: String):
 	tela = destino
 	restante = 0.0
 	get_tree().paused = tela!="pista"
+	if tela=="usados":
+		if usados==null:
+			usados = preload("res://mecanica/usados.gd").new()
+			usados.preparar(m.s)
+		usados.confirmar = false
+		jogo.som.espera = 0
+		jogo.som.fala("vendedor",jogo.carro)
 	if tela=="oficina":
 		selecao = 0
+		extra = ""
+		if m.s.orcamento!=m.s.anuncio and int(m.s.anuncio) % 2 == 0 and not m.s.falhas.is_empty():
+			extra = "bateria" if not m.s.falhas.has("bateria") else "pneus"
+			if m.s.falhas.has(extra): extra = ""
 		jogo.salvar()
 		jogo.som.fala("oficina",jogo.carro)
 	queue_redraw()
@@ -99,9 +113,49 @@ func trocar(marcha: int):
 		mensagem("Troca assistida   •   Para segurar a marcha, selecione Manual")
 
 func acao(id: String):
+	if id in ["anterior","proximo","ouvir"] or id.begins_with("reparo"):
+		if selecao>=m.s.falhas.size(): return
+	if id in ["aceitar","recusar"] and extra=="": return
 	match id:
 		"pausa": abrir("pausa" if tela=="pista" else "pista")
 		"oficina": abrir("oficina")
+		"usados": abrir("usados")
+		"adiantar":
+			OF.adiantar(m.s)
+			jogo.salvar()
+			mensagem("Adiantamento descontado dos próximos prêmios")
+		"recusar","aceitar":
+			var preco_extra := OF.preco(extra,2)
+			if id=="aceitar":
+				if m.s.saldo<preco_extra:
+					mensagem("Saldo insuficiente")
+					return
+				m.s.saldo -= preco_extra
+				m.s.desgaste[extra] = 0.0
+				if extra=="bateria": m.s.carga = 1.0
+				mensagem("Você pagou por uma peça que ainda funcionava")
+			else:
+				mensagem("Boa! O diagnóstico não indicava essa troca")
+			m.s.orcamento = m.s.anuncio
+			extra = ""
+			jogo.salvar()
+		"ligar","acelerar","lataria":
+			laudo = usados.examinar("partida" if id=="ligar" else id)
+			if id=="ligar":
+				jogo.som.efeito("tec" if usados.pistas.has("partida") else "partida")
+			elif id=="acelerar" and usados.ligado:
+				jogo.som.efeito("acelerada")
+		"negociar":
+			usados.negociar()
+			laudo = "Desconto de R$ %d pelos problemas encontrados"%usados.desconto if usados.desconto>0 else "Sem evidência de defeito, sem desconto."
+		"comprar":
+			if m.s.saldo < usados.valor-usados.desconto:
+				mensagem("Saldo insuficiente para a troca")
+			elif not usados.confirmar:
+				usados.confirmar = true
+			elif usados.comprar(m.s):
+				jogo.reiniciar()
+				abrir("pista")
 		"continuar": abrir("pista")
 		"camera": jogo.vista = (jogo.vista+1)%3
 		"mao": c.mao = not c.mao
@@ -111,15 +165,21 @@ func acao(id: String):
 			elif not m.partida():
 				mensagem("Sem partida   •   Chame a oficina")
 		"assist":
+			if m.s.falhas.has("cabo"):
+				mensagem("Cabo rompido   •   Acerte o giro para engatar")
+				return
 			m.s.ajuda = not m.s.ajuda
 			if not m.s.ajuda and jogo.carro.speed<1:
 				m.marcha = 0
 				mensagem("Pise na embreagem e engate a 1ª")
 			elif m.s.ajuda and m.marcha==0:
 				m.marcha = 1
-		"reposicionar":
-			jogo.recolocar()
+		"ladeira":
 			abrir("pista")
+			jogo.treinar()
+		"reposicionar":
+			abrir("pista")
+			jogo.recolocar()
 		"voltar":
 			jogo.reiniciar()
 			abrir("pista")
@@ -148,6 +208,7 @@ func acao(id: String):
 			if id.begins_with("reparo"):
 				var chave: String = m.s.falhas.keys()[selecao]
 				if OF.reparar(m.s,chave,int(id.right(1))):
+					for i in 4: areas.erase("reparo"+str(i))
 					selecao = 0
 					jogo.salvar()
 					mensagem("Serviço concluído   •   "+OF.PECAS[chave][0])
@@ -208,6 +269,8 @@ func toque(dedo: int,xy: Vector2,fase: int):
 			if arrasto>=-1:
 				trocar(arrasto)
 			arrasto = -2
+	elif id=="emb" and c.mao and fase==0 and xy.x>r.end.x+22:
+		c.mao = false
 	elif id in ["esq","dir"]:
 		p[id] = 0.0 if fase<0 else 1.0
 	else:
@@ -217,6 +280,9 @@ func toque(dedo: int,xy: Vector2,fase: int):
 
 func _process(dt):
 	restante -= dt
+	if tela=="usados":
+		usados.segundos = maxf(0,usados.segundos-dt)
+		usados.giro = maxf(0,usados.giro-dt)
 	queue_redraw()
 
 func caixa(r: Rect2, fundo := VIDRO, raio := 14, borda := LINHA):
@@ -337,10 +403,10 @@ func _draw():
 		draw_circle(mapa[jogo.pos],7,LIMA)
 		caixa(Rect2(220,22,172,99),VIDRO,14)
 		txt("VILA NOVA",239,45,24,LIMA)
-		txt("V%d/2"%jogo.volta,364,45,18,BRANCO,true)
-		txt(jogo.relogio(),238,84,38)
+		txt("TREINO" if jogo.treino else "V%d/2"%jogo.volta,358,45,17,BRANCO,true)
+		txt("LADEIRA" if jogo.treino else jogo.relogio(),238,84,38)
 		caixa(Rect2(220,128,105,42),VIDRO,12)
-		txt("%dº  /  %d" % [jogo.lugar,jogo.rivais.size()+1],272,148,24,BRANCO,true)
+		txt("TREINO" if jogo.treino else "%dº  /  %d" % [jogo.lugar,jogo.rivais.size()+1],272,148,24,BRANCO,true)
 		icone("oficina",w-206,53)
 		icone("camera",w-131,53)
 		icone("pausa",w-56,53)
@@ -363,6 +429,9 @@ func _draw():
 		pedal("freio",w-202,h-233,"FREIO",VERMELHO)
 		pedal("gas",w-106,h-233,"ACELERADOR",LIMA)
 		instrumentos(w*0.5,h-87)
+		if m.s.turbo:
+			caixa(Rect2(24,181,188,42),VIDRO,10)
+			txt("TURBO   %.2f bar"%m.pressao,118,201,22,AZUL,true)
 		if m.s.temp>98 or m.aquecedor:
 			botao("ar","AR QUENTE",Rect2(w-184,104,155,52),m.aquecedor)
 	else:
@@ -378,6 +447,9 @@ func menu():
 	var x := w/2
 	var y := h/2
 	var s: Dictionary = m.s
+	if tela=="usados":
+		mercado(x-531,y-292)
+		return
 	if tela=="pausa":
 		caixa(Rect2(x-371,y-292,742,584),TINTA,28)
 		txt("VILA NOVA    /    "+m.ficha.modelo.to_upper(),x-328,y-249,24,LIMA)
@@ -389,7 +461,11 @@ func menu():
 		botao("calibrar","Centralizar volante",Rect2(x+9,y-53,319,69),false,25)
 		botao("reposicionar","Recolocar na pista",Rect2(x-328,y+29,319,69),false,25)
 		botao("ar","Ar quente",Rect2(x+9,y+29,319,69),m.aquecedor,25)
-		txt("Deslize para cima para pisar. Solte aos poucos na faixa azul.",x,y+139,19,CINZA,true,corpo)
+		if not jogo.iniciou or jogo.treino:
+			botao("ladeira","Treinar na ladeira",Rect2(x-328,y+113,319,56),false,23)
+			botao("voltar","Voltar à largada",Rect2(x+9,y+113,319,56),false,23)
+		else:
+			txt("Deslize para cima para pisar. Solte aos poucos na faixa azul.",x,y+139,19,CINZA,true,corpo)
 		botao("oficina","OFICINA",Rect2(x-328,y+181,238,70),false,26)
 		botao("continuar","CONTINUAR",Rect2(x-72,y+181,400,70),true,26)
 		return
@@ -398,7 +474,13 @@ func menu():
 	caixa(Rect2(x-36,y-29,1134,638),TINTA,26)
 	txt("OFICINA   /   VILA NOVA",x,y+10,23,LIMA)
 	txt(jogo.resultado if jogo.resultado!="" else "Diagnóstico",x,y+64,46)
-	txt("R$ %d"%s.saldo,x+900,y+51,38,LIMA)
+	botao("usados","USADOS",Rect2(x+681,y+27,155,54))
+	txt("R$ %d"%s.saldo,x+887,y+51,38,LIMA)
+	if s.divida>0:
+		txt("A pagar  R$ %d"%s.divida,x+887,y+91,18,VERMELHO)
+	var falta := OF.socorro(s)
+	if falta>0:
+		botao("adiantar","Adiantar R$ %d"%falta,Rect2(x+681,y+88,181,48),false,19)
 	txt("%s     /     %.1f km     /     %d L" % [m.ficha.modelo,s.km,roundi(s.litros)],x,y+111,19,CINZA,false,corpo)
 	draw_line(Vector2(x,y+143),Vector2(x+1060,y+143),LINHA)
 	var falhas: Array = s.falhas.keys()
@@ -408,7 +490,13 @@ func menu():
 	if parte.is_empty():
 		txt("Nenhuma avaria detectada",inicio,y+217,39)
 		txt("O carro está pronto para voltar à pista.",inicio,y+269,23,CINZA,false,corpo)
-		txt("Confira o combustível antes de sair.",inicio,y+304,23,CINZA,false,corpo)
+		if extra=="":
+			txt("Confira o combustível antes de sair.",inicio,y+304,23,CINZA,false,corpo)
+		else:
+			txt("Mecânico  “Já aproveita e troca também!”",inicio,y+328,21,AZUL,false,corpo)
+			txt(OF.PECAS[extra][0]+"   •   R$ %d"%OF.preco(extra,2),inicio,y+366,26)
+			botao("recusar","Recusar",Rect2(inicio,y+404,230,60))
+			botao("aceitar","Autorizar troca",Rect2(inicio+247,y+404,253,60))
 	else:
 		txt("ITEM %02d / %02d"%[selecao+1,falhas.size()],inicio,y+175,19,LIMA)
 		txt(parte[0],inicio,y+216,39)
@@ -418,6 +506,9 @@ func menu():
 		botao("anterior","<",Rect2(x+951,y+172,50,57),false,26)
 		botao("proximo",">",Rect2(x+1010,y+172,50,57),false,26)
 		txt("TOQUE PARA REPARAR",inicio,y+373,18,CINZA)
+		var total := 0
+		for id in falhas: total += OF.preco(id,2)
+		txt("Total com originais   R$ %d"%total,inicio+486,y+373,19,CINZA)
 		for tipo in 4:
 			var xx := inicio+tipo*191
 			var id := "reparo"+str(tipo)
@@ -450,3 +541,53 @@ func diagrama(a: Vector2,parte: Array):
 		draw_circle(pt,24,Color(VERMELHO,0.28))
 		draw_circle(pt,14,VERMELHO)
 		txt("!",pt.x,pt.y,22,BRANCO,true)
+
+func mercado(x: float,y: float):
+	var u = usados
+	var s: Dictionary = u.oferta.s
+	caixa(Rect2(x-36,y-29,1134,638),TINTA,26)
+	txt("CLASSIFICADOS   /   VILA NOVA",x,y+11,23,LIMA)
+	txt(u.oferta.ficha.modelo,x,y+65,52)
+	txt("%d km    •    Manual    •    2 portas"%s.km,x,y+118,20,CINZA,false,corpo)
+	txt("TEMPO DE INSPEÇÃO",x+725,y+52,21,CINZA)
+	txt("%02d s"%ceili(u.segundos),x+935,y+46,46,LIMA if u.segundos>10 else VERMELHO)
+	txt("“Motor recém-feito. Nunca bateu!”",x+725,y+116,22,BRANCO)
+	caixa(Rect2(x,y+155,620,242),Color("202b39"),16)
+	var a := Vector2(x+77,y+326)
+	# Silhueta lateral, alinhamento de painel e pluma do escapamento.
+	var cor := Color("40bfa8") if s.turbo else Color("ee542d")
+	draw_line(a+Vector2(-30,35),a+Vector2(500,35),LINHA,2)
+	draw_colored_polygon([a,a+Vector2(8,-49),a+Vector2(92,-64),a+Vector2(165,-120),a+Vector2(358,-120),a+Vector2(395,-52),a+Vector2(403,0)],cor)
+	draw_colored_polygon([a+Vector2(118,-66),a+Vector2(172,-111),a+Vector2(241,-111),a+Vector2(241,-66)],TINTA)
+	draw_colored_polygon([a+Vector2(251,-66),a+Vector2(251,-111),a+Vector2(349,-111),a+Vector2(374,-66)],TINTA)
+	if u.atual=="lataria" and not s.historico.pintura.is_empty():
+		draw_colored_polygon([a,a+Vector2(8,-49),a+Vector2(92,-64),a+Vector2(119,-63),a+Vector2(127,0)],cor.darkened(0.37))
+		draw_line(a+Vector2(119,-63),a+Vector2(127,0),TINTA,5)
+	draw_line(a+Vector2(243,-66),a+Vector2(243,-4),Color(TINTA,0.63),2)
+	draw_rect(Rect2(a+Vector2(213,-55),Vector2(20,5)),TINTA)
+	draw_rect(Rect2(a+Vector2(382,-52),Vector2(12,27)),VERMELHO)
+	draw_rect(Rect2(a+Vector2(9,-45),Vector2(37,13)),BRANCO)
+	for pos in [79,323]:
+		var centro := a+Vector2(pos,0)
+		draw_circle(centro,35,TINTA)
+		draw_circle(centro,21,CINZA)
+		draw_circle(centro,11,TINTA)
+	if u.giro>0 and s.historico.fumaca!="limpa":
+		for k in 13:
+			var t := fposmod((2-u.giro)*1.6+k/13.0,1.0)
+			var centro := a+Vector2(412+t*94,1-sin(t*PI*0.5)*75)
+			draw_circle(centro,6+21*t,Color(u.COR[s.historico.fumaca],1-t))
+	txt("SALDO     R$ %d"%m.s.saldo,x+653,y+175,22,CINZA)
+	txt("SEU CARRO   +   R$ %d"%(u.valor-u.desconto),x+653,y+221,36,BRANCO)
+	txt("Desconto   R$ %d"%u.desconto,x+653,y+267,23,LIMA)
+	if u.segundos>0:
+		botao("ligar","Partida",Rect2(x+652,y+302,112,60),u.ligado,21)
+		botao("acelerar","Acelerar",Rect2(x+773,y+302,134,60),false,21)
+		botao("lataria","Ver lataria",Rect2(x+916,y+302,144,60),false,21)
+	else:
+		txt("Inspeção encerrada",x+655,y+327,24,VERMELHO)
+	txt("Você entrega o carro atual e assume os defeitos deste usado." if u.confirmar else laudo,x,y+449,23,VERMELHO if u.confirmar else AZUL,false,corpo)
+	botao("oficina","DESISTIR",Rect2(x,y+504,265,68),false,24)
+	if u.segundos>0:
+		botao("negociar","PECHINCHAR",Rect2(x+290,y+504,300,68),false,24)
+	botao("comprar","CONFIRMAR TROCA" if u.confirmar else "TROCAR DE CARRO",Rect2(x+617,y+504,443,68),true,26)

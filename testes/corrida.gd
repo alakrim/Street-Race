@@ -20,7 +20,7 @@ func _physics_process(_dt):
 	var v: float = atan(2.46*2*local.x/maxf(5,local.length_squared()))*(1+c.speed*c.speed*0.0038)/c.max_steering_angle*1.35
 	var meta := lerpf(23,10.5,clampf(curva,0,1))
 	for alvo in p.lombadas:
-		if alvo-i in range(-2,33): meta = minf(meta,7)
+		if alvo-i in range(-2,41): meta = minf(meta,7)
 	j.hud.p.dir = clampf(v,-1,1)
 	j.hud.p.gas = clampf((meta-c.speed)*0.4,0,1)
 	j.hud.p.freio = clampf((c.speed-meta)*0.22,0,0.78)

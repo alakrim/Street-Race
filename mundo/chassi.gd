@@ -60,6 +60,7 @@ func _ready():
 	super()
 	for w in wheel_array:
 		w.previous_global_position = w.global_position
+		w.braking_grip_multiplier = 0.13
 
 func _integrate_forces(state: PhysicsDirectBodyState3D):
 	super(state)
@@ -96,7 +97,7 @@ func process_motor(dt: float):
 	motor_rpm = motor.rpm
 	current_gear = motor.marcha
 	for w in wheel_array:
-		w.current_cof = coefficient_of_friction.Road*atrito*(0.62 if motor.s.falhas.has("pneus") else 1.0)
+		w.current_cof = coefficient_of_friction.Road*0.57*atrito*(0.62 if motor.s.falhas.has("pneus") else 1.0)
 
 func process_clutch(_dt: float):
 	clutch_amount = motor.pedal
@@ -105,7 +106,7 @@ func process_transmission():
 	pass
 
 func process_steering(_dt: float):
-	var ganho := 1.0/(1+speed*speed*0.0038)
+	var ganho := (0.03 if motor.travou else 1.0)/(1+speed*speed*0.0038)
 	true_steering_amount = steering_input*ganho
 	for w in wheel_array:
 		w.steer(true_steering_amount,max_steering_angle)
@@ -123,3 +124,8 @@ func reposicionar(circuito,i: int,lado := 0.0):
 		r.spin = 0
 		r.force_vector = Vector2.ZERO
 		r.previous_global_position = r.global_position
+
+func process_braking(dt: float):
+	super(dt)
+	# Reserva de pressão além do limite de aderência no fim do curso.
+	brake_force *= 1.0+0.61*smoothstep(0.78,1.0,brake_amount)

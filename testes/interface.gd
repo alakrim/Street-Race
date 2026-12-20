@@ -66,8 +66,29 @@ func verificar():
 	var novo = j.Sim.new()
 	exigir(j.Garagem.salvar(j.sim.s,arq) and j.Garagem.carregar(novo.s,arq) and novo.s.saldo==2970 and novo.s.falhas.has("radiador"),"Garagem gravada e lida")
 	DirAccess.remove_absolute(arq)
+	tocar("usados")
+	for i in 3: await process_frame
+	tocar("ligar")
+	tocar("acelerar")
+	for i in 2: await process_frame
+	foto("usados")
+	tocar("lataria")
+	tocar("negociar")
+	exigir(hud.usados.desconto>0,"Desconto por inspeção")
+	tocar("oficina")
+	for i in 3: await process_frame
+	tocar("reparo2")
+	for i in 2: await process_frame
+	var saldo: int = j.sim.s.saldo
+	tocar("recusar")
+	exigir(hud.extra=="" and j.sim.s.saldo==saldo and j.sim.s.orcamento==j.sim.s.anuncio,"Recusa da peça sem defeito")
 	tocar("continuar")
 	exigir(not paused and hud.dedos.is_empty(),"Retorno sem toque preso")
+	for i in 2: await process_frame
+	tocar("pausa")
+	for i in 2: await process_frame
+	tocar("ladeira")
+	exigir(j.treino and j.comandos.mao and j.pos==88,"Treino na rampa")
 	if j.som.ruido:
 		j.som.ruido.stop()
 		j.som.fala3d.stop()
