@@ -1,0 +1,175 @@
+extends RefCounted
+
+const Oficina = preload("res://mecanica/oficina.gd")
+const RPM := 60.0 / TAU
+var ficha: Dictionary
+var s := {
+	"versao":1, "saldo":3200, "km":0.0, "melhor":0.0, "temp":78.0,
+	"temp_disco":33.0, "temp_freio":32.0, "agua":1.0, "oleo":1.0,
+	"litros":36.0, "carga":1.0, "desvio":0.0, "falhas":{}, "desgaste":{},
+	"resistencia":{}, "historico":{}, "ajuda":true, "som":true, "sensor":true
+}
+var eventos: Array[String] = []
+var marcha := 1
+var rpm := 950.0
+var ligado := true
+var ponto := 0.53
+var pedal := 1.0
+var direcao := 0.0
+var patina := false
+var travou := false
+var aquecedor := false
+var freio_util := 1.0
+var troca := 0.0
+var corte := false
+
+func _init():
+	ficha = JSON.parse_string(FileAccess.get_file_as_string("res://mecanica/atlas.json"))
+	s.historico = ficha.historico.duplicate(true)
+	for id in Oficina.PECAS:
+		s.desgaste[id] = 0.0
+		s.resistencia[id] = 1.0
+
+func danificar(id: String):
+	if not s.falhas.has(id):
+		s.falhas[id] = snappedf(s.km,0.01)
+		eventos.append(id)
+
+func gastar(id: String, quantidade: float):
+	if not s.falhas.has(id):
+		s.desgaste[id] += quantidade / s.resistencia[id]
+		if s.desgaste[id] >= 1:
+			danificar(id)
+
+func impacto(zona: String, velocidade: float):
+	if velocidade < 3.2:
+		return
+	eventos.append("impacto")
+	s.historico.sinistros.append(zona)
+	if s.historico.sinistros.size() > 20:
+		s.historico.sinistros.pop_front()
+	match zona:
+		"esquerda","direita":
+			gastar("barra", velocidade/5.5)
+			if s.falhas.has("barra"):
+				s.desvio = (1 if zona == "direita" else -1) * clampf(velocidade/48,0.085,0.23)
+			if velocidade > 12:
+				gastar("radiador", velocidade/15)
+		"frente": gastar("radiador", velocidade/7)
+		"fundo": gastar("carter", velocidade/11)
+		"traseira": gastar("tanque", velocidade/14)
+		"lateral": gastar("pneus", velocidade/24)
+
+func partida() -> bool:
+	if ligado or s.falhas.has("bloco") or s.carga < 0.06 or s.litros <= 0:
+		return false
+	s.carga -= 0.06
+	rpm = 1120
+	ligado = true
+	eventos.append("partida")
+	return true
+
+func relacao(m: int) -> float:
+	return (-ficha.re if m < 0 else ficha.marchas[m]) * ficha.diferencial
+
+func engatar(m: int, roda: float, embreagem: float, assistida := false) -> bool:
+	if m < -1 or m >= ficha.marchas.size() or m == marcha:
+		return false
+	var alvo := roda * relacao(m) * RPM
+	var tolerancia := 95 if s.falhas.has("sincrono") else 285
+	if m != 0 and (alvo < -450 or (not assistida and embreagem < 0.85 and absf(alvo-rpm) > tolerancia)):
+		eventos.append("arranhou")
+		gastar("sincrono", 0.36)
+		return false
+	marcha = m
+	troca = 0.21 if assistida else 0.0
+	return true
+
+func curva(r: float) -> float:
+	var a: Array = ficha.torque_nm
+	for i in range(1,a.size()):
+		if r < a[i][0]:
+			return lerpf(a[i-1][1],a[i][1],inverse_lerp(a[i-1][0],a[i][0],r))
+	return 0.0
+
+func termica(dt: float, gas: float, v: float, freio: float):
+	var f: Dictionary = s.falhas
+	s.km += absf(v)*dt/1000
+	if ligado:
+		s.carga = minf(1, s.carga+dt*0.009)
+		s.litros = maxf(0,s.litros-dt*(0.00021 + gas*rpm*0.0000014 + (0.25 if f.has("tanque") else 0.0)))
+		s.agua = maxf(0,s.agua-dt*((0.04 if f.has("radiador") else 0.0)+(0.03 if f.has("junta") else 0.0)))
+		s.oleo = maxf(0,s.oleo-dt*(0.042 if f.has("carter") else 0.000001))
+		gastar("radiador",dt*0.0000008)
+		if s.temp >= 115:
+			gastar("junta",dt*(s.temp-114)/88)
+		if s.temp > 137 or s.oleo < 0.12:
+			gastar("bloco",dt*0.24)
+		if f.has("bloco") or s.litros <= 0:
+			ligado = false
+			rpm = 0
+	elif s.carga < 0.06:
+		danificar("bateria")
+	var calor := (0.26+gas*rpm/3300) if ligado else 0.0
+	var valvula := clampf((s.temp-84)/11,0,1)
+	var dissipacao: float = valvula*s.agua*(1.16+absf(v)*0.075)*s.resistencia.radiador
+	if aquecedor and s.agua > 0.05:
+		dissipacao += 0.54
+	s.temp = maxf(25,s.temp+dt*(calor-dissipacao-0.0015*(s.temp-25)))
+	s.temp_freio += dt*(freio*absf(v)*1.25-(s.temp_freio-25)*0.048)
+	if s.temp_freio > 320:
+		gastar("freios",dt*0.09)
+	freio_util = clampf(1-(s.temp_freio-260)/300,0.22,1)*(0.65 if f.has("freios") else 1.0)
+	gastar("pneus",dt*absf(v)*(0.000001 + absf(s.desvio)*0.002 + (0.001 if travou else 0.0)))
+
+# roda em rad/s, v em m/s, torque no eixo de entrada do câmbio em N·m.
+func passo(dt: float, roda: float, v: float, gas: float, emb: float, freio: float, volante: float, assistida: bool) -> float:
+	termica(dt,gas,v,freio)
+	var d: Dictionary = ficha.direcao
+	var pedido: float = signf(volante)*maxf(0,absf(volante)-d.folga)/(1.0-d.folga)
+	direcao = lerpf(direcao,clampf(pedido+s.desvio,-1,1),1-exp(-dt/d.atraso))
+	travou = not ficha.abs and freio*freio_util > 0.86 and absf(v)>3 and absf(roda)*ficha.raio_m < absf(v)*0.35
+	ponto = clampf(0.53+s.desgaste.disco*0.13-(s.temp_disco-35)*0.0008,0.24,0.77)
+	pedal = emb
+	troca = maxf(troca-dt,0)
+	if assistida and marcha != 0:
+		if troca == 0 and marcha > 0:
+			if roda*relacao(marcha)*RPM > 5250 and marcha < 5 and absf(v)>9:
+				engatar(marcha+1,roda,1,true)
+			elif marcha > 1 and absf(roda*relacao(marcha)*RPM) < 1720:
+				engatar(marcha-1,roda,1,true)
+		var aux := (1.0-clampf(absf(v)/2.6,0,1))*(1.0-clampf((rpm-950)/1100,0,1))
+		pedal = maxf(pedal,maxf(aux,clampf(troca*7,0,1)))
+	var fator := smoothstep(ponto+0.22,ponto-0.36,pedal) if marcha != 0 else 0.0
+	var alvo := roda*relacao(marcha)*RPM
+	var dif := (rpm-alvo)/RPM
+	var limite := 198.0*fator*clampf(1-(s.temp_disco-180)/260,0.17,1)
+	if s.falhas.has("disco"):
+		limite *= 0.32
+	var torque := clampf(dif*2.7,-limite,limite)
+	patina = absf(dif)>16 and absf(torque)>5
+	s.temp_disco += dt*(absf(torque*dif)/1250 - (s.temp_disco-25)*0.024)
+	gastar("disco",dt*absf(torque*dif)*(0.000000004 if s.temp_disco<190 else 0.000006))
+	if not ligado:
+		rpm = 0
+		return torque
+	if alvo > ficha.corte+700 and fator > 0.68:
+		danificar("valvulas")
+		if alvo > 10000:
+			gastar("bloco",dt*1.6)
+	var acelerador := maxf(gas,clampf((990-rpm)/480,0,0.68))
+	if troca > 0:
+		acelerador = 0.0
+	corte = rpm > ficha.corte
+	var motor := 0.0 if corte else curva(rpm)*acelerador
+	if s.falhas.has("junta"):
+		motor *= 0.61
+	if s.falhas.has("valvulas"):
+		motor *= 0.43
+	var arrasto := 8+rpm*0.0048
+	rpm = clampf(rpm+dt*(motor-arrasto-torque)*RPM/0.21,0,11000)
+	if rpm < 420:
+		ligado = false
+		rpm = 0
+		eventos.append("apagou")
+	return torque

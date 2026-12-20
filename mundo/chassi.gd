@@ -1,0 +1,106 @@
+extends Vehicle
+
+var motor
+var comandos
+var batida_em := 0.0
+var atrito := 1.0
+
+func montar(sim):
+	motor = sim
+	automatic_transmission = false
+	front_torque_split = 1.0
+	front_weight_distribution = 0.61
+	front_tire_width = 185
+	rear_tire_width = 185
+	front_tire_radius = motor.ficha.raio_m
+	rear_tire_radius = front_tire_radius
+	front_spring_length = 0.18
+	rear_spring_length = 0.18
+	center_of_gravity_height_offset = 0.055
+	front_damping_ratio = 0.58
+	rear_damping_ratio = 0.58
+	front_toe = 0
+	rear_toe = 0
+	gear_ratios.assign(motor.ficha.marchas.slice(1))
+	final_drive = motor.ficha.diferencial
+	reverse_ratio = motor.ficha.re
+	vehicle_mass = motor.ficha.massa_kg
+	max_steering_angle = deg_to_rad(motor.ficha.direcao.esterco)
+	max_torque = 141.0
+	if not motor.ficha.abs:
+		front_abs_pulse_time = 0
+		rear_abs_pulse_time = 0
+	max_contacts_reported = 6
+	contact_monitor = true
+	can_sleep = false
+	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	linear_damp = 0.0
+	continuous_cd = true
+	collision_layer = 2
+	collision_mask = 3
+	var casco := CollisionShape3D.new()
+	casco.shape = BoxShape3D.new()
+	casco.shape.size = Vector3(1.69,1.08,3.83)
+	casco.position.y = 0.73
+	add_child(casco)
+	front_left_wheel = roda(-0.72,-1.23)
+	front_right_wheel = roda(0.72,-1.23)
+	rear_left_wheel = roda(-0.72,1.23)
+	rear_right_wheel = roda(0.72,1.23)
+
+func roda(x: float,z: float) -> Wheel:
+	var r := Wheel.new()
+	r.position = Vector3(x,0.382,z)
+	r.wheel_node = Node3D.new()
+	r.add_child(r.wheel_node)
+	add_child(r)
+	return r
+
+func _integrate_forces(state: PhysicsDirectBodyState3D):
+	super(state)
+	if delta_time < batida_em:
+		return
+	var maior := 0.0
+	var ponto := Vector3.ZERO
+	for i in state.get_contact_count():
+		var forca := state.get_contact_impulse(i).length()/mass
+		if forca > maior:
+			maior = forca
+			ponto = state.transform.affine_inverse()*state.get_contact_local_position(i)
+	if maior > 2.0:
+		var zona := "lateral"
+		if ponto.z < -0.5:
+			zona = "frente" if absf(ponto.x)<0.63 else ("direita" if ponto.x>0 else "esquerda")
+		elif ponto.z > 1.45:
+			zona = "traseira"
+		motor.impacto(zona,maior*1.65)
+		batida_em = delta_time+0.6
+
+func _physics_process(dt: float):
+	if not is_ready:
+		return
+	throttle_input = comandos.gas
+	handbrake_input = float(comandos.mao)
+	brake_input = comandos.freio*motor.freio_util
+	clutch_input = comandos.emb
+	steering_input = -motor.direcao
+	super(dt)
+
+func process_motor(dt: float):
+	clutch_torque = motor.passo(dt,get_drivetrain_spin(),-local_velocity.z,throttle_input,clutch_input,comandos.freio,comandos.volante,motor.s.ajuda)
+	motor_rpm = motor.rpm
+	current_gear = motor.marcha
+	for w in wheel_array:
+		w.current_cof = coefficient_of_friction.Road*atrito*(0.62 if motor.s.falhas.has("pneus") else 1.0)
+
+func process_clutch(_dt: float):
+	clutch_amount = motor.pedal
+
+func process_transmission():
+	pass
+
+func process_steering(_dt: float):
+	var ganho := 1.0/(1+speed*speed*0.0038)
+	true_steering_amount = steering_input*ganho
+	for w in wheel_array:
+		w.steer(true_steering_amount,max_steering_angle)

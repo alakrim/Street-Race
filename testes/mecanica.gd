@@ -1,0 +1,55 @@
+extends SceneTree
+const Sim = preload("res://mecanica/simulador.gd")
+const Oficina = preload("res://mecanica/oficina.gd")
+var erros := 0
+
+func verifica(ok: bool, texto: String):
+	if not ok:
+		erros += 1
+		push_error(texto)
+	else:
+		print("OK  ",texto)
+
+func _init():
+	var m = Sim.new()
+	for i in 120:
+		m.passo(1.0/120,0,0,0,0,0,0,false)
+	verifica(not m.ligado and m.partida(),"Estol e partida")
+	for i in 3:
+		m.engatar(2,0,0)
+	verifica(m.s.falhas.has("sincrono") and m.marcha == 1,"Arranhado e desgaste")
+	m.rpm = 3000
+	verifica(m.engatar(2,3000/(m.RPM*m.relacao(2)),0),"Engate por rotação")
+	m.engatar(1,75,1)
+	m.passo(0.01,75,22,0,1,0,0,false)
+	verifica(not m.s.falhas.has("valvulas"),"Redução ainda desacoplada")
+	m.passo(0.01,75,22,0,0,0,0,false)
+	verifica(m.s.falhas.has("valvulas"),"Redução destrutiva ao acoplar")
+	m = Sim.new()
+	m.impacto("esquerda",8)
+	for i in 120:
+		m.passo(1.0/120,0,0,0,1,0,0,false)
+	verifica(m.direcao < -0.1,"Barra torta puxa a direção")
+	var salvo: Dictionary = JSON.parse_string(JSON.stringify(m.s))
+	var antes: float = salvo.saldo
+	verifica(Oficina.reparar(salvo,"barra",1) and salvo.desvio == 0 and salvo.saldo == antes-Oficina.preco("barra",1) and not Oficina.reparar(salvo,"barra",1),"Persistência e cobrança única")
+	m = Sim.new()
+	for i in 1200:
+		m.passo(1.0/120,0,0,1,0.54,0,0,false)
+	verifica(m.s.temp_disco>65 and m.ponto<0.52,"Ponto varia com a temperatura")
+	m = Sim.new()
+	m.impacto("frente",9)
+	m.marcha = 3
+	for i in 120*75:
+		m.passo(1.0/120,96,28,1,0,0,0,false)
+	verifica(m.s.falhas.has("junta") and m.s.falhas.has("bloco") and not m.ligado,"Radiador → junta → travamento")
+	m = Sim.new()
+	m.passo(0.01,0,27,0,1,1,0,false)
+	verifica(m.travou,"Rodas travadas antes de aquecer")
+	for i in 120*20:
+		m.passo(1.0/120,0,27,0,1,1,0,false)
+	verifica(m.freio_util<0.7,"Perda de eficiência")
+	m.impacto("fundo",14)
+	m.s.saldo = 0
+	verifica(m.s.falhas.has("carter") and not Oficina.reparar(m.s,"carter",2),"Raspada e saldo insuficiente")
+	quit(erros)
