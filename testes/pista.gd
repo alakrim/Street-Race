@@ -6,6 +6,7 @@ var max_v := 0.0
 
 func _initialize():
 	cena = load("res://pista.tscn").instantiate()
+	cena.teste = true
 	root.add_child(cena)
 	cena.set_physics_process(false)
 
@@ -13,6 +14,9 @@ func _physics_process(_dt):
 	t += 1
 	cena.set_physics_process(false)
 	var c = cena.carro
+	if c==null:
+		quit(2)
+		return false
 	if t > 120:
 		cena.comandos.gas = 1.0
 	if t%60 == 0:

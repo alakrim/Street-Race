@@ -56,6 +56,11 @@ func roda(x: float,z: float) -> Wheel:
 	add_child(r)
 	return r
 
+func _ready():
+	super()
+	for w in wheel_array:
+		w.previous_global_position = w.global_position
+
 func _integrate_forces(state: PhysicsDirectBodyState3D):
 	super(state)
 	if delta_time < batida_em:
@@ -104,3 +109,17 @@ func process_steering(_dt: float):
 	true_steering_amount = steering_input*ganho
 	for w in wheel_array:
 		w.steer(true_steering_amount,max_steering_angle)
+
+func reposicionar(circuito,i: int,lado := 0.0):
+	transform = Transform3D(circuito.base(i),circuito.ponto(i,lado,0.12))
+	previous_global_position = global_position
+	local_velocity = Vector3.ZERO
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	speed = 0
+	motor.marcha = 1 if motor.s.ajuda else 0
+	motor.direcao = 0
+	for r in wheel_array:
+		r.spin = 0
+		r.force_vector = Vector2.ZERO
+		r.previous_global_position = r.global_position

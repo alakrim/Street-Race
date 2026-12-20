@@ -9,14 +9,39 @@ var comandos := {"gas":0.0,"freio":0.0,"emb":0.0,"volante":0.0,"mao":false}
 var camera := Camera3D.new()
 var pos := 0
 
+const Garagem = preload("res://mecanica/garagem.gd")
+const Oficina = preload("res://mecanica/oficina.gd")
+var hud := preload("res://interface/painel.gd").new()
+var som := preload("res://audio/som.gd").new()
+var rivais := []
+var visual
+var vapor
+var vista := 0
+var volta := 1
+var lugar := 3
+var metros := 0
+var tempo := 0.0
+var iniciou := false
+var resultado := ""
+var autosave := 0.0
+var ultima_lombada := -1
+var teste := false
+var quente := false
+
 func _ready():
+	if not teste:
+		Garagem.carregar(sim.s)
+	if not sim.s.ajuda: sim.marcha = 0
+	if sim.s.falhas.has("bloco") or sim.s.litros<=0:
+		sim.ligado = false
+		sim.rpm = 0
 	add_child(pista)
 	pista.construir()
 	carro.comandos = comandos
 	carro.montar(sim)
 	carro.position = pista.ponto(0,0,0.05)
 	add_child(carro)
-	var visual = preload("res://mundo/atlas.gd").new()
+	visual = preload("res://mundo/atlas.gd").new()
 	carro.add_child(visual)
 	visual.montar(carro)
 	add_child(camera)
@@ -30,14 +55,168 @@ func _ready():
 	camera.fov = 61
 	camera.far = 370
 
-func _physics_process(_dt):
-	comandos.gas = float(Input.is_key_pressed(KEY_W))
-	comandos.freio = float(Input.is_key_pressed(KEY_S))
-	comandos.emb = float(Input.is_key_pressed(KEY_C))
-	comandos.volante = float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A))
-	comandos.mao = Input.is_key_pressed(KEY_SPACE)
-	pos = pista.proximo(carro.position,pos)
+	camera.doppler_tracking = Camera3D.DOPPLER_TRACKING_PHYSICS_STEP
+	vapor = fumaca(carro)
+	var calcada := Node3D.new()
+	calcada.name = "Calcada"
+	calcada.position = pista.ponto(116,-8.4,1.9)
+	add_child(calcada)
+	for lado in [-1,1]:
+		var rival := preload("res://mundo/rival.gd").new()
+		rival.iniciar(pista,lado*2.83,6 if lado==1 else 12)
+		add_child(rival)
+		rival.visual = preload("res://mundo/atlas.gd").new()
+		rival.add_child(rival.visual)
+		rival.visual.montar(rival,Color("1766ac") if lado<0 else Color("f3dfa4"))
+		rival.vapor = fumaca(rival)
+		rivais.append(rival)
+	add_child(som)
+	som.iniciar(self)
+	var camada := CanvasLayer.new()
+	add_child(camada)
+	camada.add_child(hud)
+	hud.iniciar(self)
+
+func fumaca(alvo):
+	var nuvem := CPUParticles3D.new()
+	nuvem.emitting = false
+	nuvem.position = Vector3(0,0.93,-1.59)
+	nuvem.amount = 24
+	nuvem.lifetime = 1.4
+	nuvem.direction = Vector3.UP
+	nuvem.gravity = Vector3.UP*1.6
+	nuvem.initial_velocity_min = 0.72
+	nuvem.initial_velocity_max = 1.6
+	nuvem.mesh = SphereMesh.new()
+	nuvem.mesh.radial_segments = 6
+	nuvem.mesh.rings = 3
+	nuvem.mesh.height = 0.42
+	nuvem.mesh.radius = 0.21
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	nuvem.mesh.material = mat
+	nuvem.color_ramp = Gradient.new()
+	nuvem.color_ramp.colors = PackedColorArray([Color(1,1,1,0.56),Color(1,1,1,0)])
+	nuvem.scale_amount_max = 2.4
+	alvo.add_child(nuvem)
+	return nuvem
+
+func salvar():
+	if not teste and not Garagem.salvar(sim.s):
+		hud.mensagem("Erro ao salvar a garagem")
+
+func _notification(what):
+	if what in [NOTIFICATION_WM_CLOSE_REQUEST,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and is_node_ready():
+		salvar()
+		if hud.tela=="pista":
+			hud.abrir("pausa")
+
+func recolocar():
+	carro.reposicionar(pista,pos)
+	comandos.mao = true
+	if iniciou:
+		tempo += 3
+	hud.mensagem("Solte o freio de mão para sair")
+
+func reiniciar():
+	salvar()
+	get_tree().reload_current_scene()
+
+func tempo_formatado(t: float):
+	return "%02d:%02d.%02d"%[int(t/60),int(t)%60,int(t*100)%100]
+
+func relogio():
+	return tempo_formatado(tempo)
+
+func ambiente(dt):
+	var i := pista.proximo(carro.position,pos)
+	var passo := posmod(i-pos+pista.n/2,pista.n)-int(pista.n/2)
+	metros += passo
+	pos = i
+	carro.atrito = 0.66 if pos>490 and pos<555 else 1.0
+	for k in pista.lombadas:
+		if pos==k-33 and passo>0:
+			hud.mensagem("Lombada adiante   •   Reduza para 25 km/h")
+		if pos==k and ultima_lombada!=k:
+			ultima_lombada = k
+			som.vibrar(83)
+			if carro.speed>8:
+				sim.impacto("fundo",carro.speed*0.135/sim.ficha.vao_livre)
+		if abs(pos-k)>6 and ultima_lombada==k:
+			ultima_lombada = -1
+	if pos==112 and passo>0:
+		som.fala("pedestre",get_node("Calcada"))
+	vapor.emitting = sim.s.temp>106 or sim.s.falhas.has("junta")
+	if sim.s.temp>106 and not quente:
+		hud.mensagem("Temperatura alta   •   Alivie o acelerador")
+		som.fala("calor",carro)
+	quente = sim.s.temp>106
+	autosave += dt
+	if autosave>8:
+		salvar()
+		autosave = 0
+
+func eventos():
+	for id in sim.eventos:
+		if Oficina.PECAS.has(id):
+			hud.mensagem(Oficina.PECAS[id][1]+"   •   Confira na oficina")
+			som.efeito(Oficina.PECAS[id][4])
+			salvar()
+		match id:
+			"impacto":
+				som.efeito("batida")
+				som.vibrar(185)
+				for r in rivais:
+					if carro.position.distance_to(r.position)<5:
+						som.fala("impacto",r)
+			"arranhou":
+				som.efeito("raspa")
+				hud.mensagem("Arranhou! Pise até o fim na embreagem")
+				som.vibrar(92)
+			"apagou":
+				hud.mensagem("Motor apagou   •   Pise na embreagem e dê partida")
+				som.vibrar(142)
+			"partida": som.efeito("partida")
+		som.fala(id,carro)
+	sim.eventos.clear()
+
+func _physics_process(dt):
+	hud.medir(dt)
+	eventos()
+	if not iniciou and comandos.gas>0.08 and sim.ligado and not comandos.mao and sim.marcha>0:
+		iniciou = true
+	if iniciou and resultado=="":
+		tempo += dt
+		ambiente(dt)
+		lugar = 1
+		for rival in rivais:
+			rival.pilotar(dt,carro)
+			if rival.metros>metros or rival.chegou:
+				lugar += 1
+			var dif := carro.to_local(rival.position)
+			if absf(dif.x)<2.2 and dif.z>2 and dif.z<5 and absf(sim.direcao)>0.26:
+				som.fala("fechada",rival)
+		volta = 2 if metros>=pista.n else 1
+		if metros>=pista.n*2:
+			var premio: int = [0,1400,900,570][lugar]
+			sim.s.saldo += premio
+			if sim.s.melhor==0 or tempo<sim.s.melhor:
+				sim.s.melhor = tempo
+			resultado = "%dº lugar    /    %s    /    + R$ %d"%[lugar,relogio(),premio]
+			hud.abrir("oficina")
 
 func _process(_dt):
-	camera.position = carro.position+carro.basis.z*5.72+Vector3.UP*2.36+carro.basis.x*1.46
-	camera.look_at(carro.position-carro.basis.z*1.48+Vector3.UP*1.24-carro.basis.x*0.36)
+	visual.frear(comandos.freio>0.04 or comandos.mao)
+	var z := carro.basis.z
+	var x := carro.basis.x
+	var afastamento := clampf(1.46-carro.speed*0.13,0,1.46)
+	camera.position = carro.position+z*5.72+Vector3.UP*2.36+x*afastamento
+	var alvo := carro.position-z*1.48+Vector3.UP*0.94-x*afastamento*0.25
+	if vista==1:
+		camera.position = carro.position+z*7.6+Vector3.UP*3.86
+		alvo = carro.position-z*3.8+Vector3.UP*0.9
+	elif vista==2:
+		camera.position = carro.position-z*0.7+carro.basis.y*1.29
+		alvo = camera.position-z*20-Vector3.UP*2.1
+	camera.look_at(alvo)
