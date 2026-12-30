@@ -1,11 +1,14 @@
 extends Node3D
 const Lote = preload("res://mundo/lote.gd")
 const Materiais = preload("res://mundo/materiais.gd")
-const LARGURA := 7.3
+const Mapas = preload("res://mundo/mapas.gd")
+var mapa: Dictionary
+var id := ""
+var largura := 7.3
 var pontos := PackedVector3Array()
 var tangentes := PackedVector3Array()
-var pocas := [[134,3.8],[317,-3.3],[694,3.75]]
-var lombadas := [182, 601]
+var pocas: Array = []
+var lombadas: Array = []
 var n := 0
 var cursor := Vector3.ZERO
 var rumo := 0.0
@@ -18,20 +21,28 @@ func trecho(metros: int, graus: float):
 		cursor += Vector3.FORWARD.rotated(Vector3.UP,-rumo-delta*0.5)
 		rumo += delta
 
-func _init():
+func _init(qual := Mapas.PADRAO):
+	definir(qual)
+
+# Monta o traçado do mapa escolhido. Só vale antes de construir a cena.
+func definir(qual):
+	id = Mapas.valido(qual)
+	mapa = Mapas.dados(id)
+	largura = mapa.largura
+	lombadas = mapa.lombadas
+	pocas = mapa.pocas
+	pontos = PackedVector3Array()
+	tangentes = PackedVector3Array()
+	cursor = Vector3.ZERO
+	rumo = 0.0
 	for metade in 2:
-		trecho(34,0)
-		trecho(36,32)
-		trecho(18,0)
-		trecho(36,-32)
-		trecho(91,0)
-		trecho(52,90)
-		trecho(92,0)
-		trecho(40,90)
+		for t in mapa.trechos:
+			trecho(t[0],t[1])
 	n = pontos.size()
 	for i in n:
-		var h := 10.5*(smoothstep(27,156,i)-smoothstep(322,450,i))
-		h -= 4.0*(smoothstep(490,570,i)-smoothstep(645,752,i))
+		var h := 0.0
+		for m in mapa.morros:
+			h += m[0]*(smoothstep(m[1],m[2],i)-smoothstep(m[3],m[4],i))
 		for pos in lombadas:
 			h += 0.115*maxf(0,1-pow((i-pos)/1.8,2))
 		pontos[i].y = h
@@ -66,15 +77,22 @@ func asfalto():
 	ruido.seed = 11
 	ruido.frequency = 0.045
 	var colunas := 14
+	var pedra: bool = mapa.piso=="pedra"
+	var zona: Array = mapa.terra
 	for i in n+1:
-		var terra := smoothstep(486,494,i)*(1.0-smoothstep(551,559,i))
+		var terra := 0.0
+		if not zona.is_empty():
+			terra = smoothstep(zona[0]-4,zona[0]+4,i)*(1.0-smoothstep(zona[1]-4,zona[1]+4,i))
 		for j in colunas+1:
-			var x := -LARGURA+j*LARGURA*2/colunas
+			var x := -largura+j*largura*2/colunas
 			var faixa_x := absf(absf(x)-3.4)
 			var tom := 0.44+0.05*exp(-pow((faixa_x-0.8)/0.35,2))-0.07*exp(-pow(faixa_x/0.4,2))
 			tom += ruido.get_noise_2d(x*2.2,i)*0.10
-			tom -= 0.10*smoothstep(6.1,7.3,absf(x))
+			tom -= 0.10*smoothstep(largura-1.2,largura,absf(x))
 			var cor := Color(tom*1.02,tom,tom*0.98).lerp(Color("a48c70"),terra*0.75)
+			if pedra:
+				# Calçamento claro, com a trilha dos pneus polida.
+				cor = Color(tom*1.52,tom*1.40,tom*1.27).clamp()
 			st.set_color(cor)
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(x/6.0,-i/6.0))
@@ -87,7 +105,12 @@ func asfalto():
 	st.generate_tangents()
 	var m := MeshInstance3D.new()
 	m.mesh = st.commit()
-	m.material_override = Materiais.textura("asfalto",0.88,1.0)
+	if pedra:
+		var mat := Materiais.textura_de("res://mundo/farol/pedra",0.8,1.3)
+		mat.uv1_scale = Vector3(2.4,2.4,1)
+		m.material_override = mat
+	else:
+		m.material_override = Materiais.textura("asfalto",0.88,1.0)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
 
@@ -96,9 +119,9 @@ func remendos():
 	sorte.seed = 77
 	var lote = Lote.new()
 	var ferro = Lote.new()
-	for k in 34:
+	for k in (34 if mapa.piso=="asfalto" else 0):
 		var i := sorte.randi_range(4,n-8)
-		var x := sorte.randf_range(-6.2,3.6)
+		var x := sorte.randf_range(1.1-largura,largura-3.7)
 		var larga := sorte.randf_range(0.9,2.4)
 		var tom := sorte.randf_range(0.37,0.42)
 		var torto := 0.0
@@ -153,9 +176,9 @@ func construir():
 	var pintura = Lote.new()
 	via.solido = true
 	for i in n:
-		var piso := Color("656366") if i<490 or i>555 else Color("968372")
-		faixa(via,i,-LARGURA,LARGURA,0,piso)
-		if i%10<4:
+		var piso := Color("656366")
+		faixa(via,i,-largura,largura,0,piso)
+		if i%10<4 and mapa.piso=="asfalto":
 			faixa(pintura,i,-0.085,0.085,0.012,Color("efe5cd"))
 		for lado in [-1,1]:
 			barreira(muro,colisor,sombra,pintura,i,lado)
@@ -171,14 +194,14 @@ func construir():
 	# dentro do concreto, para a face visível não se sombrear com serrilhado.
 	colisor.fechar(self).visible = false
 	sombra.fechar(self,null).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	muro.fechar(self,Materiais.textura("concreto",0.92,0.7),false)
+	muro.fechar(self,Materiais.textura("reboco" if caiado() else "concreto",0.92,0.7),false)
 	pintura.fechar(self,Materiais.liso(0.6),false)
 
 # Perfil de barreira de rua: distância para fora da pista, altura e tom.
 const PERFIL := [[0.0,-0.1,0.66],[0.0,0.09,0.80],[0.08,0.30,0.98],[0.17,0.98,1.06],[0.22,1.13,1.0],[0.42,1.13,0.82],[0.47,0.19,0.82]]
 
 func barreira(muro,colisor,sombra,pintura,i: int,lado: int):
-	var x: float = lado*LARGURA
+	var x: float = lado*largura
 	var y: float = x+lado*3.1
 	var a := ponto(i,x)
 	var b := ponto(i+1,x)
@@ -188,11 +211,18 @@ func barreira(muro,colisor,sombra,pintura,i: int,lado: int):
 	var tom := 0.93+0.07*absf(sin((i/3)*7.3+lado))
 	var cor := Color(0.70,0.68,0.64)*tom
 	var folga := 0.035 if i%3==0 else 0.0
+	if caiado():
+		# Mureta caiada, com capa de pedra.
+		cor = Color(0.78,0.74,0.66)*(0.96+0.04*tom)
+		folga = 0.0
 	for k in PERFIL.size()-1:
 		var p: Array = PERFIL[k]
 		var q: Array = PERFIL[k+1]
 		var c := cor*float(q[2])
 		c.a = 1.0
+		if caiado() and k>=3:
+			c = Color("a79a86")*float(q[2])
+			c.a = 1.0
 		muro.quad((ponto(i,x+lado*p[0],p[1])).lerp(ponto(i+1,x+lado*p[0],p[1]),folga),ponto(i+1,x+lado*p[0],p[1]),
 			ponto(i+1,x+lado*q[0],q[1]),(ponto(i,x+lado*q[0],q[1])).lerp(ponto(i+1,x+lado*q[0],q[1]),folga),c,Rect2(i*0.25,p[1]*0.25,0.25,(q[1]-p[1])*0.25))
 	sombra.quad(ponto(i,x+lado*0.3,-0.1),ponto(i+1,x+lado*0.3,-0.1),ponto(i+1,x+lado*0.3,0.95),ponto(i,x+lado*0.3,0.95),Color.WHITE)
@@ -200,15 +230,20 @@ func barreira(muro,colisor,sombra,pintura,i: int,lado: int):
 	faixa(muro,i,minf(x,x-lado*0.34),maxf(x,x-lado*0.34),0.004,Color("8a857b"))
 	faixa(muro,i,minf(x+lado*0.43,y),maxf(x+lado*0.43,y),0.19,Color("9c9283") if (i/2)%3 else Color("938a7c"))
 	# Linha de bordo branca, gasta.
-	faixa(pintura,i,x*0.899-0.06,x*0.899+0.06,0.015,Color("cfccc2") if (i*7)%11 else Color("aaa79e"))
+	if mapa.piso=="asfalto":
+		faixa(pintura,i,x*0.899-0.06,x*0.899+0.06,0.015,Color("cfccc2") if (i*7)%11 else Color("aaa79e"))
 	# Refletivos a cada oito metros.
 	if i%8==0:
 		var dentro: Vector3 = -direita(i)*lado*0.012
 		pintura.quad(ponto(i,x+lado*0.13,0.70)+dentro,ponto(i,x+lado*0.13,0.70).lerp(ponto(i+1,x+lado*0.13,0.70),0.3)+dentro,
 			ponto(i,x+lado*0.15,0.84).lerp(ponto(i+1,x+lado*0.15,0.84),0.3)+dentro,ponto(i,x+lado*0.15,0.84)+dentro,Color("e8a21c"))
 
+func caiado() -> bool:
+	return mapa.piso=="pedra"
+
 func piso(veiculo, i: int):
-	veiculo.atrito = 0.66 if i>490 and i<555 else 1.0
+	var zona: Array = mapa.terra
+	veiculo.atrito = 0.66 if not zona.is_empty() and i>zona[0] and i<zona[1] else mapa.aderencia
 	for poca in pocas:
 		if abs(i-poca[0])>5: continue
 		var lateral := direita(i).dot(veiculo.position-pontos[i])

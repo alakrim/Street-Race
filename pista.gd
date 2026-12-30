@@ -50,6 +50,7 @@ func _ready():
 	if sim.s.falhas.has("bloco") or sim.s.litros<=0:
 		sim.ligado = false
 		sim.rpm = 0
+	pista.definir(sim.s.mapa)
 	add_child(pista)
 	pista.construir()
 	carro.comandos = comandos
@@ -67,7 +68,7 @@ func _ready():
 	sol.rotation_degrees = Vector3(-47,-35,0)
 	sol.shadow_enabled = true
 	add_child(sol)
-	var bairro = preload("res://mundo/bairro.gd").new()
+	var bairro = load(pista.mapa.cenario).new()
 	add_child(bairro)
 	bairro.construir(pista,sol)
 	camera.fov = 61
@@ -83,7 +84,7 @@ func _ready():
 		f.color = Color("dcdad6")
 	var calcada := Node3D.new()
 	calcada.name = "Calcada"
-	calcada.position = pista.ponto(116,-8.4,1.9)
+	calcada.position = pista.ponto(pista.mapa.pedestre[1],pista.mapa.pedestre[2],1.9)
 	add_child(calcada)
 	var grade := Frota.rivais(2,7 if teste else -1)
 	for lado in [-1,1]:
@@ -130,7 +131,7 @@ func recolocar():
 
 func treinar():
 	treino = true
-	pos = 88
+	pos = pista.mapa.treino[0]
 	resultado = ""
 	carro.reposicionar(pista,pos)
 	comandos.mao = true
@@ -168,7 +169,7 @@ func ambiente(dt):
 				sim.impacto("fundo",carro.speed*0.135/sim.ficha.vao_livre)
 		if abs(pos-k)>6 and ultima_lombada==k:
 			ultima_lombada = -1
-	if pos==112 and passo>0:
+	if pos==pista.mapa.pedestre[0] and passo>0:
 		som.fala("pedestre",get_node("Calcada"))
 	vapor.emitting = sim.s.temp>106 or (sim.s.falhas.has("radiador") and sim.s.agua>0.05 and sim.s.temp>80)
 	if sim.s.temp>106 and not quente:
@@ -223,7 +224,7 @@ func _physics_process(dt):
 		iniciou = true
 	if treino:
 		ambiente(dt)
-		if pos>=112 and pos<150 and resultado=="":
+		if pos>=pista.mapa.treino[1] and pos<pista.mapa.treino[1]+38 and resultado=="":
 			resultado = "Arrancada concluída"
 			hud.mensagem("Boa saída! Volte à corrida pela pausa.",4.0)
 		return
@@ -244,8 +245,8 @@ func _physics_process(dt):
 			premio = Oficina.premiar(sim.s,premio)
 			sim.s.anuncio += 1
 			hud.usados = null
-			if sim.s.melhor==0 or tempo<sim.s.melhor:
-				sim.s.melhor = tempo
+			if not sim.s.recordes.has(pista.id) or tempo<sim.s.recordes[pista.id]:
+				sim.s.recordes[pista.id] = tempo
 			resultado = "%dº lugar    /    %s    /    + R$ %d"%[lugar,relogio(),premio]
 			hud.abrir("oficina")
 

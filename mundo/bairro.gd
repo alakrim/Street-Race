@@ -300,6 +300,6 @@ func construir(circuito,sol):
 	cidade.fechar(self,Materiais.figura("predios",0.85),false)
 	fios.fechar(self,mat,false)
 	var placas := StandardMaterial3D.new()
-	placas.albedo_texture = preload("res://mundo/lojas.png")
+	placas.albedo_texture = load("res://mundo/lojas.png")
 	placas.cull_mode = BaseMaterial3D.CULL_DISABLED
 	letreiros.fechar(self,placas,false)

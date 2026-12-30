@@ -87,7 +87,7 @@ func tato(m,dt):
 		novo = "freia"
 		tempo = 0.11
 		duracao = 28
-	elif jogo.carro.atrito<1 and jogo.carro.speed>1:
+	elif jogo.carro.atrito<0.8 and jogo.carro.speed>1:
 		novo = "cascalho"
 		tempo = 0.15
 		duracao = 35

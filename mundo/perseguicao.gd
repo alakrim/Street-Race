@@ -44,12 +44,12 @@ func desviar(pos: Vector3,jogo) -> Vector3:
 	var pista = jogo.pista
 	var i: int = pista.proximo(pos,posmod(jogo.pos-5,pista.n))
 	var lateral: float = pista.direita(i).dot(pos-pista.pontos[i])
-	var limite: float = pista.LARGURA+1.6
+	var limite: float = pista.largura+1.6
 	if absf(lateral)>limite:
 		pos -= pista.direita(i)*(lateral-signf(lateral)*limite)
 	pos.y = maxf(pos.y,pista.pontos[i].y+1.0)
 	# Passando da barreira, sobe para o concreto não tampar o carro.
-	var fora := clampf(absf(pista.direita(i).dot(pos-pista.pontos[i]))-pista.LARGURA+0.4,0,1.7)
+	var fora := clampf(absf(pista.direita(i).dot(pos-pista.pontos[i]))-pista.largura+0.4,0,1.7)
 	pos.y += fora*0.85
 	apertado = fora/1.7
 	for rival in jogo.rivais:

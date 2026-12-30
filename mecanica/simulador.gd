@@ -6,7 +6,7 @@ const RPM := 60.0 / TAU
 const DUREZA := 1.18
 var ficha: Dictionary
 var s := {
-	"versao":1,"turbo":false,"anuncio":0,"divida":0,"orcamento":-1, "saldo":3200, "km":0.0, "melhor":0.0, "temp":78.0,
+	"versao":1,"turbo":false,"anuncio":0,"divida":0,"orcamento":-1, "saldo":3200, "km":0.0, "mapa":"vila_nova", "recordes":{}, "temp":78.0,
 	"temp_disco":33.0, "temp_freio":32.0, "agua":1.0, "oleo":1.0,
 	"litros":36.0, "carga":1.0, "desvio":0.0, "falhas":{}, "desgaste":{},
 	"resistencia":{}, "historico":{}, "nivel":0, "novato":true, "emb_tela":false,

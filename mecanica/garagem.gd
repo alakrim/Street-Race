@@ -28,6 +28,13 @@ static func carregar(s: Dictionary, caminho := ARQ) -> bool:
 	dados.erase("ajuda")
 	for chave in ["novato","emb_tela","volume"]:
 		if not dados.has(chave): dados[chave] = s[chave]
+	# Garagens de um mapa só: o recorde guardado era o da Vila Nova.
+	if not dados.has("mapa"): dados.mapa = "vila_nova"
+	if not dados.has("recordes"):
+		var antigo = dados.get("melhor",0.0)
+		dados.recordes = {"vila_nova":antigo} if antigo is float and antigo>0 else {}
+	dados.erase("melhor")
+	dados.mapa = preload("res://mundo/mapas.gd").valido(dados.mapa)
 	dados.nivel = clampi(int(dados.nivel),0,2)
 	if not dados.get("resistencia") is Dictionary or not dados.get("desgaste") is Dictionary:
 		return false
