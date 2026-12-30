@@ -2,6 +2,8 @@ extends RefCounted
 
 const Oficina = preload("res://mecanica/oficina.gd")
 const RPM := 60.0 / TAU
+# Quanto as peças aguentam a mais numa batida (1,0 era a primeira versão).
+const DUREZA := 1.18
 var ficha: Dictionary
 var s := {
 	"versao":1,"turbo":false,"anuncio":0,"divida":0,"orcamento":-1, "saldo":3200, "km":0.0, "melhor":0.0, "temp":78.0,
@@ -84,17 +86,19 @@ func impacto(zona: String, velocidade: float):
 	s.historico.sinistros.append(zona)
 	if s.historico.sinistros.size() > 20:
 		s.historico.sinistros.pop_front()
+	# Encostão gasta pouco; o peso cheio vem só nas batidas de verdade.
+	var forca := velocidade*lerpf(0.35,1.0,smoothstep(3.8,6.5,velocidade))
 	match zona:
 		"esquerda","direita":
-			gastar("barra", velocidade/5.5)
+			gastar("barra", forca/(5.5*DUREZA))
 			if s.falhas.has("barra"):
-				s.desvio = (1 if zona == "direita" else -1) * clampf(velocidade/48,0.085,0.23)
-			if velocidade > 12:
-				gastar("radiador", velocidade/15)
-		"frente": gastar("radiador", velocidade/7)
-		"fundo": gastar("carter", velocidade/11)
-		"traseira": gastar("tanque", velocidade/14)
-		"lateral": gastar("pneus", velocidade/24)
+				s.desvio = (1 if zona == "direita" else -1) * clampf(velocidade/(48*DUREZA),0.085,0.23)
+			if velocidade > 12*DUREZA:
+				gastar("radiador", forca/(15*DUREZA))
+		"frente": gastar("radiador", forca/(7*DUREZA))
+		"fundo": gastar("carter", forca/(11*DUREZA))
+		"traseira": gastar("tanque", forca/(14*DUREZA))
+		"lateral": gastar("pneus", forca/(24*DUREZA))
 
 func partida() -> bool:
 	if ligado or s.falhas.has("bloco") or s.carga < 0.06 or s.litros <= 0:
@@ -142,7 +146,7 @@ func termica(dt: float, gas: float, v: float, freio: float):
 		s.carga = minf(1, s.carga+dt*0.009)
 		var consumo := 1.56 if f.has("bicos") else 1.0
 		s.litros = maxf(0,s.litros-dt*consumo*(0.00021 + gas*rpm*0.0000014 + (0.25 if f.has("tanque") else 0.0)))
-		s.agua = maxf(0,s.agua-dt*((0.04 if f.has("radiador") else 0.0)+(0.03 if f.has("junta") else 0.0)))
+		s.agua = maxf(0,s.agua-dt*((0.04/DUREZA if f.has("radiador") else 0.0)+(0.03 if f.has("junta") else 0.0)))
 		s.oleo = maxf(0,s.oleo-dt*(0.042 if f.has("carter") else (0.004*gas if f.has("aneis") else 0.000001)))
 		gastar("radiador",dt*0.0000008)
 		if s.temp >= 115:
