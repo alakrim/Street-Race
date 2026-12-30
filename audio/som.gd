@@ -45,7 +45,7 @@ func fala(evento: String, local: Node3D):
 	ultimo[evento] = indice
 	origem = local
 	fala3d.global_position = local.global_position
-	fala3d.stream = load("res://audio/voz%d.wav"%indice)
+	fala3d.stream = load("res://audio/vozes/%s/%d.wav"%[jogo.pista.id,indice])
 	fala3d.play()
 	espera = 3.8
 

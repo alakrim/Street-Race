@@ -1,6 +1,5 @@
-"""Amostras sintéticas curtas, geradas fora do jogo. Requer eSpeak NG com pt-br."""
+"""Amostras sintéticas curtas, geradas fora do jogo. As falas vêm de vozes.py."""
 from pathlib import Path
-import subprocess
 import numpy as np
 from scipy.io.wavfile import write
 from scipy.signal import butter,sosfilt
@@ -29,19 +28,6 @@ for nome,sinal in {
     "partida": baixo+np.sin(t*390+np.sin(t*23)*7)*np.sin(t*19)
 }.items():
     salvar(nome,sinal*np.minimum(1,(1-t)*15))
-
-for i,frase in enumerate([
-    "Vai pagar minha porta!", "Olha o retrovisor, rapaz!",
-    "Arranhou! Pisei pouco na embreagem.", "Eita! Errei a marcha.",
-    "Raspou embaixo!", "Ai, meu cárter!",
-    "Vamos conferir esse carro.", "Fala, piloto! Vamos dar uma olhada?",
-    "Ferveu! Tira o pé!", "A temperatura tá subindo!",
-    "Ô, dá espaço!", "Tá me fechando, pô!",
-    "Cuidado aí!", "Devagar, motorista!",
-    "Era de senhorinha!", "Motor recém feito!",
-    "Ih, morreu!", "Opa, deixa eu ligar de novo."
-]):
-    subprocess.run(["espeak-ng","-v","pt-br","-s","168","-p",str(35+(i//2)%4*9),"-w",str(Path("audio")/f"voz{i}.wav"),frase],check=True)
 
 fase=2*np.pi*np.cumsum(34+114*np.sin(t*np.pi)**2)/taxa
 salvar("acelerada",np.tanh(np.sin(fase)+.62*np.sin(fase*2)+.4*np.sin(fase*5))*np.sin(t*np.pi))

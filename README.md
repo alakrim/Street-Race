@@ -88,7 +88,9 @@ Execute `bash testes/rodar.sh` no Linux. Com tela e áudio, execute também `god
 
 Para Android, instale os modelos de exportação da mesma versão da Godot, configure o JDK e o SDK Android no editor e rode `mkdir -p build && godot --headless --export-release Android build/Giro.apk`. O preset ARM64 gera um pacote sem assinatura. Assine com o apksigner e valide com `apksigner verify` antes de instalar. Mantenha chaves de assinatura fora do repositório.
 
-A fonte Barlow Condensed usa [SIL OFL](interface/OFL.txt). Os WAVs são sintéticos, com vozes temporárias geradas por eSpeak NG. Os scripts de geração são opcionais. O jogo não usa serviços externos.
+A fonte Barlow Condensed usa [SIL OFL](interface/OFL.txt). Os WAVs são sintéticos. Os scripts de geração são opcionais. O jogo não usa serviços externos.
+
+As falas de cada mapa foram geradas fora do aparelho por `ferramentas/vozes.py`, com vozes neurais prontas e sem clonar ninguém: [Piper](https://huggingface.co/rhasspy/piper-voices) pt_BR `faber`, `cadu` e `jeff` (dados CC0; `faber` parte de um modelo base treinado no Hi-Fi TTS), `edresson` ([TTS-Portuguese Corpus](https://github.com/Edresson/TTS-Portuguese-Corpus), CC BY 4.0) e a voz `pf_dora` do [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). O sotaque do Recife vem de regras sobre os fonemas. A conferência usou o [faster-whisper](https://huggingface.co/Systran/faster-whisper-small).
 
 ## Validação em aparelho
 
