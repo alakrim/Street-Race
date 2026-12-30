@@ -29,5 +29,9 @@ for nome,sinal in {
 }.items():
     salvar(nome,sinal*np.minimum(1,(1-t)*15))
 
+# Canto de pneu em volta contínua: tons inteiros por segundo, com aspereza.
+canto=sum(np.sin(2*np.pi*f*t+1.6*np.sin(2*np.pi*31*t)+k)*g for k,(f,g) in enumerate([(880,1),(947,.7),(1760,.25),(1893,.18)]))
+salvar("canto",canto*(1+.18*np.sin(2*np.pi*13*t))+.35*sosfilt(butter(2,[700,3200],btype="bandpass",fs=taxa,output="sos"),ruido))
+
 fase=2*np.pi*np.cumsum(34+114*np.sin(t*np.pi)**2)/taxa
 salvar("acelerada",np.tanh(np.sin(fase)+.62*np.sin(fase*2)+.4*np.sin(fase*5))*np.sin(t*np.pi))

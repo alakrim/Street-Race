@@ -35,6 +35,7 @@ var treino := false
 var quente := false
 var escape
 var borracha := []
+var rastros := preload("res://mundo/rastros.gd").new()
 var ruido_em := 0.0
 var tremor := 0.0
 
@@ -82,6 +83,7 @@ func _ready():
 		f.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 		f.emission_box_extents = Vector3(0.95,0.05,0.25)
 		f.color = Color("dcdad6")
+	add_child(rastros)
 	var calcada := Node3D.new()
 	calcada.name = "Calcada"
 	calcada.position = pista.ponto(pista.mapa.pedestre[1],pista.mapa.pedestre[2],1.9)
@@ -190,6 +192,7 @@ func eventos():
 		match id:
 			"impacto":
 				som.efeito("batida")
+				tremor = clampf(carro.speed/11,0.4,1.4)
 				som.vibrar(185)
 				for r in rivais:
 					if carro.position.distance_to(r.position)<5:
@@ -219,6 +222,7 @@ func _physics_process(dt):
 	if escape.emitting: escape.color = preload("res://mecanica/usados.gd").COR[cor]
 	borracha[0].emitting = Fumaca.arrasto(carro,[carro.front_left_wheel,carro.front_right_wheel])
 	borracha[1].emitting = Fumaca.arrasto(carro,[carro.rear_left_wheel,carro.rear_right_wheel])
+	som.cantar(rastros.atualizar(carro),carro.atrito)
 	eventos()
 	if not treino and not iniciou and ((comandos.gas>0.08 and sim.ligado and not comandos.mao and sim.marcha>0) or absf(carro.local_velocity.z)>1.0):
 		iniciou = true

@@ -6,6 +6,7 @@ var espera := 0.0
 var pulso := 0.0
 var ritmo := ""
 var fontes := []
+var pneu: AudioStreamPlayer
 var fala3d: AudioStreamPlayer3D
 var origem: Node3D
 var ruido: AudioStreamPlayer
@@ -34,6 +35,20 @@ func iniciar(j):
 		add_child(fonte)
 		fontes.append(fonte)
 		fonte.play()
+	pneu = AudioStreamPlayer.new()
+	pneu.stream = load("res://audio/canto.wav")
+	pneu.stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	pneu.stream.loop_end = int(pneu.stream.get_length()*pneu.stream.mix_rate)
+	pneu.volume_db = -80
+	add_child(pneu)
+	pneu.play()
+
+# Canto dos pneus: mais baixo na pedra, na terra e na água.
+func cantar(forca: float,atrito: float):
+	if not pneu: return
+	var alvo := forca*(1.0 if atrito>0.95 else 0.55) if jogo.sim.s.som else 0.0
+	pneu.volume_db = lerpf(pneu.volume_db,linear_to_db(maxf(0.0001,alvo*0.45)),0.2)
+	pneu.pitch_scale = 0.9+0.2*forca
 
 func fala(evento: String, local: Node3D):
 	if not ruido: return
@@ -109,6 +124,8 @@ func _process(dt):
 	if not m.s.som:
 		fala3d.stop()
 		ruido.stop()
+	if get_tree().paused:
+		pneu.volume_db = -80
 	var ativo: bool = not get_tree().paused and m.ligado and m.s.som
 	for i in 3:
 		var base: int = AMOSTRAS[i]
@@ -124,6 +141,6 @@ func _process(dt):
 		tato(m,dt)
 
 func _exit_tree():
-	for fonte in fontes:
+	for fonte in fontes+([pneu] if pneu else []):
 		fonte.stop()
 		fonte.stream = null
