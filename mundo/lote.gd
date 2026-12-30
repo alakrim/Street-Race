@@ -21,6 +21,9 @@ func quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3,cor: Color,uv := Rect2(0,0
 	st.set_color(cor)
 	if escala>0.0:
 		uv = Rect2(desvio,Vector2(a.distance_to(b),a.distance_to(d))*escala)
+	# Triângulo (empena): a largura nula esticaria a textura em riscos.
+	var plano := escala>0.0 and a.distance_squared_to(b)<0.0001
+	var eixo := (c-d).normalized()
 	var inicio := uv.position
 	var fim := uv.end
 	for i in [0,1,2,0,2,3]:
@@ -38,6 +41,8 @@ func quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3,cor: Color,uv := Rect2(0,0
 			3:
 				p = d
 				st.set_uv(Vector2(inicio.x,fim.y))
+		if plano:
+			st.set_uv(desvio+Vector2((p-d).dot(eixo),a.y-p.y)*escala)
 		if parede>0.0:
 			st.set_uv2(Vector2((a.distance_to(p) if i==1 or i==2 else 0.0)*0.11+desvio.x,1.0-clampf((p.y-origem.origin.y)/parede,0,1)))
 		st.add_vertex(p)

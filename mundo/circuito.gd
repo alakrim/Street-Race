@@ -96,13 +96,17 @@ func remendos():
 	sorte.seed = 77
 	var lote = Lote.new()
 	var ferro = Lote.new()
-	for k in 46:
+	for k in 34:
 		var i := sorte.randi_range(4,n-8)
 		var x := sorte.randf_range(-6.2,3.6)
 		var larga := sorte.randf_range(0.9,2.4)
-		var tom := sorte.randf_range(0.27,0.35)
-		for j in sorte.randi_range(1,4):
-			faixa(lote,i+j,x,x+larga,0.008,Color(tom,tom,tom*1.02))
+		var tom := sorte.randf_range(0.37,0.42)
+		var torto := 0.0
+		for j in sorte.randi_range(2,5):
+			var novo := sorte.randf_range(-0.14,0.14)
+			lote.quad(ponto(i+j+1,x+novo,0.008),ponto(i+j+1,x+larga+novo*0.6,0.008),ponto(i+j,x+larga+torto*0.6,0.008),ponto(i+j,x+torto,0.008),
+				Color(tom,tom,tom*1.01),Rect2(x/6.0,-(i+j+1)/6.0,larga/6.0,1.0/6))
+			torto = novo
 	for k in 18:
 		# Tampas de bueiro.
 		var i := sorte.randi_range(4,n-8)
@@ -144,6 +148,8 @@ func agua():
 func construir():
 	var via = Lote.new()
 	var muro = Lote.new()
+	var colisor = Lote.new()
+	var sombra = Lote.new()
 	var pintura = Lote.new()
 	via.solido = true
 	for i in n:
@@ -152,22 +158,7 @@ func construir():
 		if i%10<4:
 			faixa(pintura,i,-0.085,0.085,0.012,Color("efe5cd"))
 		for lado in [-1,1]:
-			var x: float = lado*LARGURA
-			var y: float = x+lado*3.1
-			var a := ponto(i,x)
-			var b := ponto(i+1,x)
-			var recuo: Vector3 = -direita(i)*lado*0.016
-			var recuo_b: Vector3 = -direita(i+1)*lado*0.016
-			var altura := Vector3.UP*0.19
-			muro.solido = true
-			muro.quad(a-Vector3.UP*0.1,b-Vector3.UP*0.1,b+altura*6,a+altura*6,Color("b9b2a5"),Rect2(i*0.25,0.3,0.25,-0.3))
-			muro.solido = false
-			# A barreira de concreto acompanha a curva em toda a extensão.
-			faixa(muro,i,minf(x,y),maxf(x,y),0.19,Color("aa9e8a"))
-			faixa(muro,i,minf(x,x+lado*0.43),maxf(x,x+lado*0.43),1.14,Color("d8cbb5"))
-			faixa(pintura,i,x*0.899-0.07,x*0.899+0.07,0.015,Color("f7c046"))
-			if i%8<4:
-				pintura.quad(a+recuo+altura*5,b+recuo_b+altura*5,b+recuo_b+altura*6,a+recuo+altura*6,Color("ffb516"))
+			barreira(muro,colisor,sombra,pintura,i,lado)
 		if i in lombadas or i+1 in lombadas:
 			for j in range(-7,7,2):
 				faixa(pintura,i,j,j+1,0.025,Color("ffc320"))
@@ -176,8 +167,45 @@ func construir():
 	asfalto()
 	remendos()
 	agua()
-	muro.fechar(self,Materiais.textura("concreto",0.92,0.9))
+	# A barreira se vê de um jeito e bate de outro. A sombra sai de uma lâmina
+	# dentro do concreto, para a face visível não se sombrear com serrilhado.
+	colisor.fechar(self).visible = false
+	sombra.fechar(self,null).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	muro.fechar(self,Materiais.textura("concreto",0.92,0.7),false)
 	pintura.fechar(self,Materiais.liso(0.6),false)
+
+# Perfil de barreira de rua: distância para fora da pista, altura e tom.
+const PERFIL := [[0.0,-0.1,0.66],[0.0,0.09,0.80],[0.08,0.30,0.98],[0.17,0.98,1.06],[0.22,1.13,1.0],[0.42,1.13,0.82],[0.47,0.19,0.82]]
+
+func barreira(muro,colisor,sombra,pintura,i: int,lado: int):
+	var x: float = lado*LARGURA
+	var y: float = x+lado*3.1
+	var a := ponto(i,x)
+	var b := ponto(i+1,x)
+	colisor.solido = true
+	colisor.quad(a-Vector3.UP*0.1,b-Vector3.UP*0.1,b+Vector3.UP*1.14,a+Vector3.UP*1.14,Color.WHITE)
+	# Módulos de três metros, cada um de um concreto um pouco diferente.
+	var tom := 0.93+0.07*absf(sin((i/3)*7.3+lado))
+	var cor := Color(0.70,0.68,0.64)*tom
+	var folga := 0.035 if i%3==0 else 0.0
+	for k in PERFIL.size()-1:
+		var p: Array = PERFIL[k]
+		var q: Array = PERFIL[k+1]
+		var c := cor*float(q[2])
+		c.a = 1.0
+		muro.quad((ponto(i,x+lado*p[0],p[1])).lerp(ponto(i+1,x+lado*p[0],p[1]),folga),ponto(i+1,x+lado*p[0],p[1]),
+			ponto(i+1,x+lado*q[0],q[1]),(ponto(i,x+lado*q[0],q[1])).lerp(ponto(i+1,x+lado*q[0],q[1]),folga),c,Rect2(i*0.25,p[1]*0.25,0.25,(q[1]-p[1])*0.25))
+	sombra.quad(ponto(i,x+lado*0.3,-0.1),ponto(i+1,x+lado*0.3,-0.1),ponto(i+1,x+lado*0.3,0.95),ponto(i,x+lado*0.3,0.95),Color.WHITE)
+	# Sarjeta junto à barreira e calçada atrás dela.
+	faixa(muro,i,minf(x,x-lado*0.34),maxf(x,x-lado*0.34),0.004,Color("8a857b"))
+	faixa(muro,i,minf(x+lado*0.43,y),maxf(x+lado*0.43,y),0.19,Color("9c9283") if (i/2)%3 else Color("938a7c"))
+	# Linha de bordo branca, gasta.
+	faixa(pintura,i,x*0.899-0.06,x*0.899+0.06,0.015,Color("cfccc2") if (i*7)%11 else Color("aaa79e"))
+	# Refletivos a cada oito metros.
+	if i%8==0:
+		var dentro: Vector3 = -direita(i)*lado*0.012
+		pintura.quad(ponto(i,x+lado*0.13,0.70)+dentro,ponto(i,x+lado*0.13,0.70).lerp(ponto(i+1,x+lado*0.13,0.70),0.3)+dentro,
+			ponto(i,x+lado*0.15,0.84).lerp(ponto(i+1,x+lado*0.15,0.84),0.3)+dentro,ponto(i,x+lado*0.15,0.84)+dentro,Color("e8a21c"))
 
 func piso(veiculo, i: int):
 	veiculo.atrito = 0.66 if i>490 and i<555 else 1.0

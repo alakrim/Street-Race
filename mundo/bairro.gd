@@ -70,7 +70,8 @@ func predio(i: int,lado: int):
 	var andares := rng.randi_range(1,4)
 	var h := 3.35*andares+0.6
 	var cor := Color(FACHADAS[rng.randi_range(0,FACHADAS.size()-1)])
-	var origem := Transform3D(p.base(i)*Basis(Vector3.UP,-lado*PI/2),p.ponto(i,lado*11.4))
+	# Cada casa recua um pouco diferente da calçada.
+	var origem := Transform3D(p.base(i)*Basis(Vector3.UP,-lado*PI/2),p.ponto(i,lado*(11.4+rng.randf()*0.8)))
 	var inacabado := andares>1 and rng.randf()<0.16
 	for x in [l,reboco,concreto,portas,janelas,telhado,tijolo]:
 		x.origem = origem
@@ -105,11 +106,17 @@ func predio(i: int,lado: int):
 	for a in range(1,andares):
 		var y := 3.35*a
 		concreto.caixa(Vector3(0,y+0.49,0.11),Vector3(10.09,0.18,0.31),CONCRETO)
+		var sacada := rng.randf()<0.22
+		if sacada:
+			concreto.caixa(Vector3(0,y+1.02,0.48),Vector3(3.1,0.12,0.85),CREME)
+			l.caixa(Vector3(0,y+1.98,0.88),Vector3(3.1,0.06,0.06),METAL)
+			for k in 11:
+				l.caixa(Vector3(-1.5+k*0.3,y+1.52,0.88),Vector3(0.035,0.9,0.035),METAL)
 		for j in [-3.18,0,3.18]:
 			l.caixa(Vector3(j,y+2,0.03),Vector3(2.0,1.78,0.14),cor.lightened(0.35))
 			var o := Vector3(j,y+2,0.108)
 			var id := rng.randi_range(0,3)
-			janelas.quad(origem*(o+Vector3(-0.9,0.79,0)),origem*(o+Vector3(0.9,0.79,0)),origem*(o+Vector3(0.9,-0.79,0)),origem*(o+Vector3(-0.9,-0.79,0)),Color.WHITE,Rect2(id*0.25+0.001,0,0.248,1))
+			janelas.quad(origem*(o+Vector3(-0.9,0.79,0)),origem*(o+Vector3(0.9,0.79,0)),origem*(o+Vector3(0.9,-0.79,0)),origem*(o+Vector3(-0.9,-0.79,0)),Color.WHITE.darkened(rng.randf()*0.22),Rect2(id*0.25+0.001,0,0.248,1))
 			concreto.caixa(Vector3(j,y+1.14,0.17),Vector3(2.12,0.10,0.28),CREME)
 			if rng.randf()<0.3:
 				l.caixa(Vector3(j-0.46,y+0.78,0.42),Vector3(0.84,0.54,0.40),Color("dcdad2"))
@@ -118,7 +125,17 @@ func predio(i: int,lado: int):
 	for j in [-2.32,2.32]:
 		l.caixa(Vector3(j,1.47,0.12),Vector3(4.23,2.96,0.2),METAL)
 		var porta := Color(["9aa0a0","5d7f8c","7d8b6a","a35a45","c9c5b8"][rng.randi_range(0,4)])
-		portas.caixa(Vector3(j,1.44,0.235),Vector3(3.92,2.72,0.05),porta)
+		if rng.randf()<0.2:
+			# Porta levantada: balcão, prateleiras e mercadoria na penumbra.
+			l.caixa(Vector3(j,1.45,0.23),Vector3(3.9,2.7,0.04),Color("241f1c"))
+			portas.caixa(Vector3(j,2.62,0.27),Vector3(3.92,0.36,0.05),porta)
+			for y in [1.45,2.0]:
+				l.caixa(Vector3(j,y,0.27),Vector3(3.4,0.05,0.05),MADEIRA)
+				for k in 8:
+					l.caixa(Vector3(j-1.55+k*0.43,y+0.17,0.265),Vector3(0.26,0.29,0.02),Color(FACHADAS[rng.randi_range(0,FACHADAS.size()-1)]).darkened(0.35))
+			l.caixa(Vector3(j,0.6,0.35),Vector3(2.6,0.95,0.16),MADEIRA.darkened(0.2))
+		else:
+			portas.caixa(Vector3(j,1.44,0.235),Vector3(3.92,2.72,0.05),porta)
 		l.caixa(Vector3(j,0.14,0.28),Vector3(3.94,0.12,0.06),METAL)
 	if loja:
 		l.caixa(Vector3(0,3.29,0.42),Vector3(9.1,1.36,0.6),METAL)
@@ -131,6 +148,10 @@ func predio(i: int,lado: int):
 			var x := -4.55+k*0.65
 			l.quad(origem*Vector3(x,3.15,0.25),origem*Vector3(x+0.65,3.15,0.25),origem*Vector3(x+0.65,2.62,1.5),origem*Vector3(x,2.62,1.5),lona if k%2==0 else CREME)
 			l.quad(origem*Vector3(x,2.62,1.5),origem*Vector3(x+0.65,2.62,1.5),origem*Vector3(x+0.65,2.40,1.5),origem*Vector3(x,2.40,1.5),lona if k%2==0 else CREME)
+	if andares>2 and rng.randf()<0.5:
+		l.fio(Vector3(-3.2,h,-2.6),Vector3(-3.2,h+2.1,-2.6),0.04,METAL)
+		for k in 3:
+			l.fio(Vector3(-3.6,h+1.5+k*0.25,-2.6),Vector3(-2.8,h+1.5+k*0.25,-2.6),0.025,METAL)
 	if rng.randf()<0.36 and andares>2:
 		cilindro(l,Vector3(1,h+0.75,-1.9),0.82,1.15,Color("2f6ea5"))
 		cilindro(l,Vector3(1,h+1.42,-1.9),0.88,0.18,Color("27588a"))
@@ -181,7 +202,7 @@ func arvore(i: int,lado: int):
 	for k in 5:
 		var d := Vector3(cos(k*TAU/5),0.55,sin(k*TAU/5))
 		tronco.fio(Vector3(0.1,h*0.68,0),copa+d*raio*0.55-Vector3.UP*0.5,0.13,Color("a39584"))
-	var tom := Color("ffffff").lerp(Color("d8e08c"),rng.randf())
+	var tom := Color("cfd8b4").lerp(Color("a9bd5e"),rng.randf())
 	# Tufos em volta da copa, com a normal apontando para fora dela.
 	for k in 46:
 		var y := 1.0-2.0*(k+0.5)/46
@@ -273,8 +294,9 @@ func construir(circuito,sol):
 		var ang := k*TAU/360
 		var r := rng.randf_range(210,308)
 		var pos := Vector3(110+r*cos(ang),-9,-101+r*sin(ang))
-		var altura := rng.randf_range(42,94)
-		cidade.caixa(pos,Vector3(16,altura,16),Color(FACHADAS[k%FACHADAS.size()]).lerp(Color("dcdad4"),0.45),Basis(Vector3.UP,-ang))
+		# Larguras e alturas variadas, esmaecidas pela névoa do horizonte.
+		var altura := rng.randf_range(30,80)+(22.0 if k%11==0 else 0.0)
+		cidade.caixa(pos,Vector3(rng.randf_range(9,19),altura,rng.randf_range(9,19)),Color(FACHADAS[k%FACHADAS.size()]).lerp(Color("9fb0c4"),0.62),Basis(Vector3.UP,-ang+rng.randf_range(-0.3,0.3)))
 	cidade.fechar(self,Materiais.figura("predios",0.85),false)
 	fios.fechar(self,mat,false)
 	var placas := StandardMaterial3D.new()
