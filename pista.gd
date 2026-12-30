@@ -4,6 +4,8 @@ const Sim = preload("res://mecanica/simulador.gd")
 const Chassi = preload("res://mundo/chassi.gd")
 const Modelo = preload("res://mundo/modelo.gd")
 const Frota = preload("res://mundo/frota.gd")
+const Perseguicao = preload("res://mundo/perseguicao.gd")
+var perseguicao := Perseguicao.new()
 var pista := Circuito.new()
 var sim := Sim.new()
 var carro := Chassi.new()
@@ -263,21 +265,22 @@ func _physics_process(dt):
 
 func _process(dt):
 	visual.frear(comandos.freio>0.04 or comandos.mao)
-	var z := carro.basis.z
-	var x := carro.basis.x
-	var afastamento := clampf(1.46-carro.speed*0.13,0,1.46)
-	camera.position = carro.position+z*5.72+Vector3.UP*2.36+x*afastamento
-	var alvo := carro.position-z*1.48+Vector3.UP*0.94-x*afastamento*0.25
-	if vista==1:
+	if vista==0:
+		perseguicao.atualizar(camera,self,dt)
+	else:
+		# Outra visão: a perseguição recomeça sem atraso quando voltar.
+		perseguicao.anterior = Vector3.INF
+		var z := carro.basis.z
 		camera.position = carro.position+z*7.6+Vector3.UP*3.86
-		alvo = carro.position-z*3.8+Vector3.UP*0.9
-	elif vista==2:
-		camera.position = carro.position+carro.basis*Frota.OLHOS
-		alvo = camera.position-z*20-carro.basis.y*2.6
-	# Campo de visão abre com a velocidade; lombada dá um tranco curto.
-	var fov := 64.0 if vista==2 else 61.0+clampf(carro.speed*0.32,0,11)
-	camera.fov = lerpf(camera.fov,fov,1-exp(-3*dt))
+		var alvo := carro.position-z*3.8+Vector3.UP*0.9
+		if vista==2:
+			camera.position = carro.position+carro.basis*Frota.OLHOS
+			alvo = camera.position-z*20-carro.basis.y*2.6
+		# Campo de visão abre com a velocidade.
+		var fov := 64.0 if vista==2 else 61.0+clampf(carro.speed*0.32,0,11)
+		camera.fov = lerpf(camera.fov,fov,1-exp(-3*dt))
+		camera.look_at(alvo)
+	# Lombada e batida dão um tranco curto.
 	if tremor>0:
 		camera.position += Vector3(randf_range(-1,1),randf_range(-1,1),0)*tremor*0.05
 		tremor = move_toward(tremor,0,dt*3)
-	camera.look_at(alvo)
