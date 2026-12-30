@@ -30,7 +30,7 @@ var pressao := 0.0
 var tecla := 0.0
 
 func configurar():
-	var arquivo := "turbo" if s.turbo else "atlas"
+	var arquivo := "turbo" if s.turbo else "gol"
 	ficha = JSON.parse_string(FileAccess.get_file_as_string("res://mecanica/"+arquivo+".json"))
 
 # Com o cabo rompido não há embreagem, então nenhuma assistência funciona.

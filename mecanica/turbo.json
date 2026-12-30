@@ -1,5 +1,5 @@
 {
-  "modelo": "Atlas 1.0 Turbo",
+  "modelo": "VW Gol 1.0 16V Turbo",
   "motor": "4 cilindros em linha, 16 válvulas, turbo e injeção multiponto",
   "massa_kg": 1018, "raio_m": 0.292,
   "torque_nm": [[0,0],[600,62],[1100,76],[2000,94],[3200,103],[4100,104],[5300,99],[6200,93],[6800,0]],

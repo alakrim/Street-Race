@@ -11,11 +11,6 @@ def placa(texto,cor,tinta,tam=(512,96)):
     d.text((tam[0]/2,tam[1]*.48),texto,font=f,anchor="mm",fill=tinta)
     return im
 
-im=placa("GIR 1A60","#ededde","#192226",(320,90))
-d=ImageDraw.Draw(im)
-d.rectangle((0,0,320,17),fill="#244686")
-d.text((160,8),"B R A S I L",font=ImageFont.truetype(font,14),fill="white",anchor="mm")
-im.save("mundo/placa.png")
 lojas=[
  ("BORRACHARIA","#ecb941","#28201d"),("AUTO PEÇAS","#ba4734","#fff0cb"),
  ("MERCEARIA SÃO JOSÉ","#257576","white"),("BAR DO ZÉ","#f4e3bf","#b22c19"),

@@ -2,6 +2,8 @@ extends Node3D
 const Circuito = preload("res://mundo/circuito.gd")
 const Sim = preload("res://mecanica/simulador.gd")
 const Chassi = preload("res://mundo/chassi.gd")
+const Modelo = preload("res://mundo/modelo.gd")
+const Frota = preload("res://mundo/frota.gd")
 var pista := Circuito.new()
 var sim := Sim.new()
 var carro := Chassi.new()
@@ -50,9 +52,12 @@ func _ready():
 	carro.montar(sim)
 	carro.position = pista.ponto(0,0,0.05)
 	add_child(carro)
-	visual = preload("res://mundo/atlas.gd").new()
+	visual = Modelo.new()
 	carro.add_child(visual)
-	visual.montar(carro,Color("40bfa8") if sim.s.turbo else Color("ec4921"))
+	if sim.s.turbo:
+		visual.montar(carro,"gol_turbo",Color("8d9397"),0.7)
+	else:
+		visual.montar(carro,"gol",Color("7d1118"))
 	add_child(camera)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-47,-35,0)
@@ -75,13 +80,15 @@ func _ready():
 	calcada.name = "Calcada"
 	calcada.position = pista.ponto(116,-8.4,1.9)
 	add_child(calcada)
+	var grade := Frota.rivais(2,7 if teste else -1)
 	for lado in [-1,1]:
 		var rival := preload("res://mundo/rival.gd").new()
 		rival.iniciar(pista,lado*2.83,6 if lado==1 else 12)
 		add_child(rival)
-		rival.visual = preload("res://mundo/atlas.gd").new()
+		var sorteado: Dictionary = grade.pop_back()
+		rival.visual = Modelo.new()
 		rival.add_child(rival.visual)
-		rival.visual.montar(rival,Color("1766ac") if lado<0 else Color("f3dfa4"))
+		rival.visual.montar(rival,sorteado.id,sorteado.cor,sorteado.metalica)
 		rival.vapor = fumaca(rival)
 		rivais.append(rival)
 	add_child(som)
@@ -265,10 +272,10 @@ func _process(dt):
 		camera.position = carro.position+z*7.6+Vector3.UP*3.86
 		alvo = carro.position-z*3.8+Vector3.UP*0.9
 	elif vista==2:
-		camera.position = carro.position-z*0.7+carro.basis.y*1.29
-		alvo = camera.position-z*20-Vector3.UP*2.1
+		camera.position = carro.position+carro.basis*Frota.OLHOS
+		alvo = camera.position-z*20-carro.basis.y*2.6
 	# Campo de visão abre com a velocidade; lombada dá um tranco curto.
-	var fov := 61.0 if vista==2 else 61.0+clampf(carro.speed*0.32,0,11)
+	var fov := 64.0 if vista==2 else 61.0+clampf(carro.speed*0.32,0,11)
 	camera.fov = lerpf(camera.fov,fov,1-exp(-3*dt))
 	if tremor>0:
 		camera.position += Vector3(randf_range(-1,1),randf_range(-1,1),0)*tremor*0.05

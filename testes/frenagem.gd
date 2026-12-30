@@ -17,7 +17,7 @@ func _physics_process(_dt):
 	if t==120:
 		j.comandos.gas = 1.0
 	if t==650:
-		# O Atlas não tem ABS: o teste de bloqueio usa o manual completo.
+		# O Gol 1.6 não tem ABS: o teste de bloqueio usa o manual completo.
 		j.sim.s.nivel = 2
 		j.comandos.emb = 1.0
 		j.comandos.gas = 0.0

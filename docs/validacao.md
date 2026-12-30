@@ -1,4 +1,4 @@
-# Validação da versão 0.1
+# Validação da versão 0.3
 
 Ambiente de desenvolvimento com Godot 4.7.2, Jolt, física a 120 Hz e renderização de compatibilidade. A suíte roda em uma cópia dos arquivos versionados, após importar os recursos. Os números abaixo descrevem a simulação em Linux. A opção `--fixed-fps` fixa o avanço do relógio do teste. Ela não mede desempenho gráfico.
 
@@ -17,9 +17,11 @@ Ambiente de desenvolvimento com Godot 4.7.2, Jolt, física a 120 Hz e renderiza�
 
 A cena e os scripts compilados, extraídos do APK, também abriram na Godot para Linux em 1600 × 720. A validação móvel ainda exige instalação no aparelho, medição térmica e de tempo por quadro, confirmação da sensibilidade do volante com 40° de inclinação, teste dos botões de volume em aparelhos de fabricantes diferentes e teste das pulsações no motor de vibração físico.
 
+Na versão 0.3 cada quadro tem cerca de 240 chamadas de desenho e 370 mil triângulos, somadas as sombras, contra 137 e 175 mil na 0.2 (medido em 1600 × 720 no Linux, com três carros na tela). O tempo de quadro em aparelho ainda não foi medido.
+
 ## Escopo
 
-- Há dois conjuntos mecânicos em uma carroceria original. Ambos têm injeção eletrônica. A inspeção de usados é esquemática e o vendedor usa falas provisórias. A partida a frio de motor carburado fica para outra versão.
-- O traçado, a cidade e a iluminação são procedurais e estilizados. Há poças localizadas, sem ciclo de chuva, tráfego civil ou uma simulação de pedestres. A reação de pedestre vem de uma posição na calçada.
+- Há dois conjuntos mecânicos, os dois no Gol. As carrocerias dos rivais usam a mecânica do Gol. Ambos têm injeção eletrônica. A inspeção de usados é esquemática e o vendedor usa falas provisórias. A partida a frio de motor carburado fica para outra versão.
+- O traçado e a cidade são procedurais, com texturas fotográficas. O céu e os reflexos vêm de uma panorâmica HDR. Há poças localizadas, sem ciclo de chuva, tráfego civil ou uma simulação de pedestres. A reação de pedestre vem de uma posição na calçada.
 - Impactos rígidos e raspadas alimentam falhas mecânicas. A carroceria não deforma nem solta peças. As falhas usam modelos simplificados, sem dados de bancada de motores reais.
 - Os sons de motor misturam amostras sintéticas. As falas são temporárias. O diagnóstico cobre as peças implementadas. Não há catálogo completo de manutenção.

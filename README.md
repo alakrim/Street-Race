@@ -1,10 +1,26 @@
 # Giro de Rua
 
-Protótipo de direção em português brasileiro. O Atlas 1.6 Mi tem tração dianteira, câmbio de cinco marchas, massa de 985 kg e não tem ABS. Os parâmetros são estimativas de projeto. A pista fictícia de Vila Nova tem 798 m.
+Protótipo de direção em português brasileiro. O VW Gol 1.6 Mi tem tração dianteira, câmbio de cinco marchas, massa de 985 kg e não tem ABS. Os parâmetros são estimativas de projeto. A pista fictícia de Vila Nova tem 798 m.
 
 ![Largada na Vila Nova](docs/largada.png)
 
-[Oficina](docs/oficina.png) · [Classificados](docs/usados.png)
+![Os sete carros](docs/frota.png)
+
+[Visão de quem dirige](docs/cabine.png) · [Oficina](docs/oficina.png) · [Classificados](docs/usados.png)
+
+## Carros
+
+| Carro | Ano | Comprimento × largura × altura (mm) | Entre-eixos (mm) | Papel |
+| --- | --- | --- | --- | --- |
+| VW Gol 1.6 Mi | 2000 | 3883 × 1621 × 1415 | 2468 | Jogador |
+| VW Gol 1.0 16V Turbo | 2001 | 3883 × 1621 × 1415 | 2468 | Jogador, nos classificados |
+| Chevrolet Chevette SL | 1976 | 4120 × 1570 × 1320 | 2395 | Rival |
+| Fiat 147 Spazio TR | 1983 | 3742 × 1545 × 1350 | 2225 | Rival |
+| Fiat Uno Mille | 1996 | 3692 × 1548 × 1445 | 2361 | Rival |
+| Chevrolet Kadett SL/E | 1989 | 3998 × 1663 × 1390 | 2520 | Rival |
+| VW Fusca 1300 | 1969 | 4026 × 1540 × 1500 | 2400 | Rival |
+
+Os dois rivais são sorteados a cada corrida, com cores de época. As medidas do Gol e do Spazio e as externas do Chevette vêm de fichas publicadas. Falta conferir em catálogo de época o entre-eixos do Chevette, as medidas do Uno e do Fusca, as do Kadett (as fontes divergem) e os detalhes de acabamento de cada versão. A mecânica dos rivais ainda é a do Gol: só a carroceria muda.
 
 ## Desenvolvimento
 
@@ -24,10 +40,23 @@ W acelera, S freia, A/D esterçam, C pisa na embreagem e espaço aciona o freio 
 - `mecanica/` contém o estado serializável, os parâmetros do carro, o balanço de torque, a térmica e a economia. Não depende de nós de cena.
 - `mundo/chassi.gd` liga a unidade de força ao controlador de rodas, suspensão e diferenciais. As zonas recebem o impulso do contato no referencial do carro.
 - `mundo/` gera geometria e agrupa superfícies por trecho. Os PNGs são distribuídos prontos. Os geradores opcionais em `ferramentas/` usam Python, Pillow, NumPy e SciPy.
+- `mundo/frota.gd` lista os carros, as medidas e as cores. `mundo/modelo.gd` monta a carroceria sobre a física e troca os materiais pelo papel de cada peça (pintura, vidro, cromo, farol, freio).
+- `ferramentas/carros/` transforma os modelos originais nos GLB do jogo: acerta as medidas, separa as peças, reduz a malha e, no Gol, modela a traseira de duas portas. `ferramentas/retratos.gd` e `ferramentas/fotos.gd` refazem as imagens da interface e da documentação.
 
 ## Créditos
 
 [Godot Easy Vehicle Physics](https://github.com/DAShoe1/Godot-Easy-Vehicle-Physics) de David Shoemaker e colaboradores, revisão c392257f54f6ca537dc10bc5badad0c060f18982. Scripts de veículo e roda sob [MIT](addons/gevp/LICENSE). A adaptação local usa a configuração de ABS de cada eixo e isola o torque do freio de mão nas rodas traseiras. Motor [Godot](https://godotengine.org/license/).
+
+Modelos de carro publicados no Sketchfab com a licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), todos modificados:
+
+- [Saveiro G3](https://sketchfab.com/3d-models/2b5c1ffec3b545168ab5280296cd5ffa), de Ramon.Dos.Santos. Base da frente e do interior do Gol. A traseira foi modelada para este jogo.
+- [Chevrolet Chevette SL 76](https://sketchfab.com/3d-models/2322139894c545b6838000f08d853662), de Laerte.Hubaleque.
+- [Fiat 147 Spazio TR](https://sketchfab.com/3d-models/5d32df1aa9c24aa8950d7df93ea97e55), de Tomas Rubianes (rasamot).
+- [Fiat Uno 2001](https://sketchfab.com/3d-models/cf685e42e7b54f348f6d5c145f1175dc), de B.M.A.
+- [Opel Kadett E](https://sketchfab.com/3d-models/ebfcbe8a80464f2aa65fb19c90070647), de poormancantaffordto3dmodels.
+- [Beetle/Fusca](https://sketchfab.com/3d-models/cb6e82e73386448fb3b4e2dd25255a5e), de soujagah.
+
+Céu e texturas da [Poly Haven](https://polyhaven.com), em CC0: wide_street_01, asphalt_02, painted_plaster_wall, painted_metal_shutter, concrete_wall_008, clay_roof_tiles_02, brick_wall_006 e bark_brown_02. Nomes e emblemas pertencem às montadoras. O projeto não tem vínculo com elas.
 
 ## Como correr
 
@@ -40,7 +69,7 @@ Acelere para largar contra dois rivais. São duas voltas. As marcas laranja no m
 - A alavanca só troca por arrasto. Encoste em qualquer lugar do câmbio e arraste: a manopla anda pelos trilhos do H e precisa passar pelo neutro para mudar de coluna. Um toque sem arrasto não engata. Sem embreagem no manual completo, a marcha arranha e a alavanca volta. O anel azul sugere a próxima marcha e o conta-giros pisca na hora de subir.
 - Os botões de volume só viram embreagem no manual completo, durante a corrida. Nos outros casos ajustam o volume do jogo, que também tem os botões − e + na pausa.
 - A tela mostra só o que o nível usa. O freio de mão aparece com o carro parado e, com assistência, solta sozinho ao acelerar engatado. **Partida** só aparece com o motor desligado.
-- Em paisagem, segure o telefone como volante: 40° de inclinação esterçam tudo no Atlas 1.6 e 36° no Turbo, com resposta suave perto do centro. Ajuste o centro na pausa. Se preferir setas, desligue a inclinação na pausa. As setas entram em rampa para um toque curto não jogar o volante no batente. O controle combina gravidade, acelerômetro e giroscópio. A vibração por pulsos depende do aparelho.
+- Em paisagem, segure o telefone como volante: 40° de inclinação esterçam tudo no Gol 1.6 e 36° no Turbo, com resposta suave perto do centro. Ajuste o centro na pausa. Se preferir setas, desligue a inclinação na pausa. As setas entram em rampa para um toque curto não jogar o volante no batente. O controle combina gravidade, acelerômetro e giroscópio. A vibração por pulsos depende do aparelho.
 - Na ladeira, puxe o freio de mão, encontre o ponto e dê torque antes de soltá-lo. Se o motor morrer, desacople a transmissão e toque em **Partida**.
 - Teclado adicional: M passa para o próximo nível, 1–5, N e R selecionam marchas, I dá partida, V troca câmera, O abre a oficina, P pausa e Backspace recoloca o carro. Espaço alterna o freio de mão.
 - Os reparos, o odômetro, os fluidos, o recorde, as preferências e o saldo ficam em `user://garagem.json`. A gambiarra aguenta menos esforço. A durabilidade da peça de desmanche é sorteada. Peças reforçadas têm uma reserva maior de resistência.
@@ -49,7 +78,7 @@ Acelere para largar contra dois rivais. São duas voltas. As marcas laranja no m
 
 Depois da corrida, percorra os sintomas com as setas. Toque em **Ouvir barulho novamente** para associar o som à peça. Cada preço autoriza o serviço daquela peça. A oficina pode sugerir outra troca depois do reparo. Compare a sugestão com o diagnóstico. Se o saldo não cobrir o conserto mais barato, pode pedir um adiantamento. No máximo metade de cada prêmio é retida até a quitação.
 
-O botão **Usados** abre uma oferta por vez. Você tem 60 segundos para ligar, acelerar e conferir a lataria antes de pechinchar. Há duas versões do hatch. O 1.0 Turbo tem mais potência em alta, atraso de enchimento, ABS, menos vão livre e outra relação de direção. O negócio inclui entregar o carro atual. A segunda confirmação paga a diferença, troca o carro e reinicia a corrida. A inspeção não remove defeitos. A próxima oferta muda após terminar a corrida ou fechar a troca.
+O botão **Usados** abre uma oferta por vez. Você tem 60 segundos para ligar, acelerar e conferir a lataria antes de pechinchar. Há duas versões do Gol. O 1.0 Turbo tem mais potência em alta, atraso de enchimento, ABS, menos vão livre e outra relação de direção. O negócio inclui entregar o carro atual. A segunda confirmação paga a diferença, troca o carro e reinicia a corrida. A inspeção não remove defeitos. A próxima oferta muda após terminar a corrida ou fechar a troca.
 
 Para praticar, abra a pausa antes da largada e selecione **Treinar na ladeira**. Esse treino usa o carro da garagem e não paga prêmio. Com a embreagem na tela e os dois polegares ocupados, deslize da embreagem para a direita para soltar o freio de mão. Se o cabo romper, os níveis assistidos ficam indisponíveis até o reparo e o engate exige acertar a rotação.
 

@@ -69,7 +69,7 @@ func _init():
 	m = Sim.new()
 	verifica(m.tem_abs(),"ABS nos níveis assistidos")
 	m.s.nivel = 2
-	verifica(not m.tem_abs(),"Atlas sem ABS no manual completo")
+	verifica(not m.tem_abs(),"Gol 1.6 sem ABS no manual completo")
 	m = Sim.new()
 	m.s.nivel = 2
 	m.marcha = 1

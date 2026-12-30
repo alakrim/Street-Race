@@ -22,6 +22,9 @@ const DESCRICOES := [
 	"Arraste a alavanca pelo H para trocar de marcha. A embreagem é automática e o motor não morre. Freios com ABS.",
 	"Segure um botão de volume para pisar na embreagem e solte para acoplar. O motor pode morrer e a marcha pode arranhar.",
 ]
+const LADO = [preload("res://interface/gol_lado.png"),preload("res://interface/gol_turbo_lado.png")]
+const PARALAMA = [preload("res://interface/gol_paralama.png"),preload("res://interface/gol_turbo_paralama.png")]
+const TOPO = preload("res://interface/gol_topo.png")
 var jogo
 var m
 var c
@@ -682,7 +685,7 @@ func menu():
 		txt("VOLUME   %d%%"%roundi(s.volume*100),x-328,y+284,20,CINZA)
 		botao("vol-","−",Rect2(x-180,y+264,56,40),false,26)
 		botao("vol+","+",Rect2(x-114,y+264,56,40),false,26)
-		txt("Os botões de volume do aparelho também ajustam.",x-36,y+284,17,CINZA,false,corpo)
+		txt("Os botões do aparelho também ajustam.",x-36,y+284,17,CINZA,false,corpo)
 		return
 	oficina(x-531,y-292)
 
@@ -755,21 +758,10 @@ func oficina(x: float,y: float):
 
 func diagrama(a: Vector2,parte: Array):
 	caixa(Rect2(a.x-138,a.y-145,265,312),Color("19232e"),18)
-	for j in [-1,1]:
-		var x: float = a.x+j*61
-		draw_line(Vector2(x,a.y-88),Vector2(x,a.y+95),CINZA,4)
-		for k in [-1,1]:
-			caixa(Rect2(x-12,a.y+k*72-26,24,52),TINTA,7,CINZA)
-			draw_line(Vector2(x,a.y+k*72),Vector2(a.x,a.y+k*72),CINZA,4)
-	caixa(Rect2(a.x-52,a.y-119,104,219),Color("31435399"),18,CINZA)
-	caixa(Rect2(a.x-33,a.y-92,66,50),TINTA,7,CINZA)
-	for j in 4:
-		draw_circle(a+Vector2(-21+j*14,-67),5,CINZA)
-	draw_line(a+Vector2(0,-42),a+Vector2(0,62),CINZA,6)
-	caixa(Rect2(a.x-38,a.y+50,76,38),TINTA,8,CINZA)
-	txt("ATLAS  1.6  Mi",a.x,a.y+136,20,CINZA,true)
+	draw_texture_rect(TOPO,Rect2(a.x-64,a.y-133,128,256),false,Color(1,1,1,0.92))
+	txt(m.ficha.modelo,a.x,a.y+136,20,CINZA,true)
 	if not parte.is_empty():
-		var pt := a+Vector2((parte[5]-0.5)*181,(parte[6]-0.5)*246)
+		var pt := a+Vector2((parte[5]-0.5)*108,(parte[6]-0.5)*226-5)
 		draw_circle(pt,24,Color(VERMELHO,0.28))
 		draw_circle(pt,14,VERMELHO)
 		txt("!",pt.x,pt.y,22,BRANCO,true)
@@ -785,29 +777,21 @@ func mercado(x: float,y: float):
 	txt("%02d s"%ceili(u.segundos),x+935,y+46,46,LIMA if u.segundos>10 else VERMELHO)
 	txt("“Motor recém-feito. Nunca bateu!”",x+725,y+116,22,BRANCO)
 	caixa(Rect2(x,y+155,620,242),Color("202b39"),16)
-	var a := Vector2(x+77,y+326)
-	# Silhueta lateral, alinhamento de painel e pluma do escapamento.
-	var cor := Color("40bfa8") if s.turbo else Color("ee542d")
-	draw_line(a+Vector2(-30,35),a+Vector2(500,35),LINHA,2)
-	draw_colored_polygon([a,a+Vector2(8,-49),a+Vector2(92,-64),a+Vector2(165,-120),a+Vector2(358,-120),a+Vector2(395,-52),a+Vector2(403,0)],cor)
-	draw_colored_polygon([a+Vector2(118,-66),a+Vector2(172,-111),a+Vector2(241,-111),a+Vector2(241,-66)],TINTA)
-	draw_colored_polygon([a+Vector2(251,-66),a+Vector2(251,-111),a+Vector2(349,-111),a+Vector2(374,-66)],TINTA)
+	# Retrato lateral, para-lama repintado e pluma do escapamento.
+	var a := Vector2(x+50,y+352)
+	var retrato: Texture2D = LADO[1 if s.turbo else 0]
+	var k_foto := 500.0/1024
+	var canto := a+Vector2(0,-362*k_foto)
+	draw_line(a+Vector2(-20,0),a+Vector2(530,0),LINHA,2)
+	draw_texture_rect(retrato,Rect2(canto,Vector2(1024,384)*k_foto),false)
 	if u.atual=="lataria" and not s.historico.pintura.is_empty():
-		draw_colored_polygon([a,a+Vector2(8,-49),a+Vector2(92,-64),a+Vector2(119,-63),a+Vector2(127,0)],cor.darkened(0.37))
-		draw_line(a+Vector2(119,-63),a+Vector2(127,0),TINTA,5)
-	draw_line(a+Vector2(243,-66),a+Vector2(243,-4),Color(TINTA,0.63),2)
-	draw_rect(Rect2(a+Vector2(213,-55),Vector2(20,5)),TINTA)
-	draw_rect(Rect2(a+Vector2(382,-52),Vector2(12,27)),VERMELHO)
-	draw_rect(Rect2(a+Vector2(9,-45),Vector2(37,13)),BRANCO)
-	for pos in [79,323]:
-		var centro := a+Vector2(pos,0)
-		draw_circle(centro,35,TINTA)
-		draw_circle(centro,21,CINZA)
-		draw_circle(centro,11,TINTA)
+		var remendo: Texture2D = PARALAMA[1 if s.turbo else 0]
+		draw_texture_rect(remendo,Rect2(canto+Vector2(222,130)*k_foto,remendo.get_size()*k_foto),false)
+		draw_line(canto+Vector2(316,160)*k_foto,canto+Vector2(321,300)*k_foto,TINTA,3)
 	if u.giro>0 and s.historico.fumaca!="limpa":
 		for k in 13:
 			var t := fposmod((2-u.giro)*1.6+k/13.0,1.0)
-			var centro := a+Vector2(412+t*94,1-sin(t*PI*0.5)*75)
+			var centro := a+Vector2(462+t*78,-26-sin(t*PI*0.5)*70)
 			draw_circle(centro,6+21*t,Color(u.COR[s.historico.fumaca],1-t))
 	txt("SALDO     R$ %d"%m.s.saldo,x+653,y+175,22,CINZA)
 	txt("SEU CARRO   +   R$ %d"%(u.valor-u.desconto),x+653,y+221,36,BRANCO)

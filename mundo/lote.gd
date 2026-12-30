@@ -6,6 +6,11 @@ var origem := Transform3D.IDENTITY
 var colisao := PackedVector3Array()
 var solido := false
 var total := 0
+# Repetições de textura por metro. Zero mantém a textura esticada na face.
+var escala := 0.0
+var desvio := Vector2.ZERO
+# Altura da parede para a sujeira de chuva (UV2). Zero desliga.
+var parede := 0.0
 
 func _init():
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -14,6 +19,8 @@ func quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3,cor: Color,uv := Rect2(0,0
 	var n := (c-a).cross(b-a).normalized()
 	st.set_normal(n)
 	st.set_color(cor)
+	if escala>0.0:
+		uv = Rect2(desvio,Vector2(a.distance_to(b),a.distance_to(d))*escala)
 	var inicio := uv.position
 	var fim := uv.end
 	for i in [0,1,2,0,2,3]:
@@ -31,6 +38,8 @@ func quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3,cor: Color,uv := Rect2(0,0
 			3:
 				p = d
 				st.set_uv(Vector2(inicio.x,fim.y))
+		if parede>0.0:
+			st.set_uv2(Vector2((a.distance_to(p) if i==1 or i==2 else 0.0)*0.11+desvio.x,1.0-clampf((p.y-origem.origin.y)/parede,0,1)))
 		st.add_vertex(p)
 		if solido:
 			colisao.append(p)
@@ -56,6 +65,8 @@ func fio(a: Vector3,b: Vector3,r: float,c: Color):
 
 func fechar(pai: Node3D, mat: Material = null, sombra := true) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
+	if mat is StandardMaterial3D and mat.normal_enabled:
+		st.generate_tangents()
 	m.mesh = st.commit()
 	if mat == null:
 		mat = StandardMaterial3D.new()
