@@ -4,6 +4,7 @@ const Sim = preload("res://mecanica/simulador.gd")
 const Chassi = preload("res://mundo/chassi.gd")
 const Modelo = preload("res://mundo/modelo.gd")
 const Frota = preload("res://mundo/frota.gd")
+const Fumaca = preload("res://mundo/fumaca.gd")
 const Perseguicao = preload("res://mundo/perseguicao.gd")
 var perseguicao := Perseguicao.new()
 var pista := Circuito.new()
@@ -33,6 +34,7 @@ var teste := false
 var treino := false
 var quente := false
 var escape
+var borracha := []
 var ruido_em := 0.0
 var tremor := 0.0
 
@@ -73,11 +75,12 @@ func _ready():
 
 	camera.doppler_tracking = Camera3D.DOPPLER_TRACKING_PHYSICS_STEP
 	vapor = fumaca(carro)
-	escape = fumaca(carro)
-	escape.position = Vector3(-0.5,0.23,2.1)
-	escape.direction = Vector3.BACK
-	escape.initial_velocity_min = 1.8
-	escape.initial_velocity_max = 2.5
+	escape = fumaca(carro,"escape",Vector3(-0.5,0.3,2.0))
+	borracha = [fumaca(carro,"pneu",Vector3(0,0.2,-1.23)),fumaca(carro,"pneu",Vector3(0,0.2,1.3))]
+	for f in borracha:
+		f.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		f.emission_box_extents = Vector3(0.95,0.05,0.25)
+		f.color = Color("dcdad6")
 	var calcada := Node3D.new()
 	calcada.name = "Calcada"
 	calcada.position = pista.ponto(116,-8.4,1.9)
@@ -102,28 +105,9 @@ func _ready():
 	if sim.s.novato and not teste:
 		hud.abrir("nivel")
 
-func fumaca(alvo):
-	var nuvem := CPUParticles3D.new()
-	nuvem.emitting = false
-	nuvem.position = Vector3(0,0.93,-1.59)
-	nuvem.amount = 24
-	nuvem.lifetime = 1.4
-	nuvem.direction = Vector3.UP
-	nuvem.gravity = Vector3.UP*1.6
-	nuvem.initial_velocity_min = 0.72
-	nuvem.initial_velocity_max = 1.6
-	nuvem.mesh = SphereMesh.new()
-	nuvem.mesh.radial_segments = 6
-	nuvem.mesh.rings = 3
-	nuvem.mesh.height = 0.42
-	nuvem.mesh.radius = 0.21
-	var mat := StandardMaterial3D.new()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.vertex_color_use_as_albedo = true
-	nuvem.mesh.material = mat
-	nuvem.color_ramp = Gradient.new()
-	nuvem.color_ramp.colors = PackedColorArray([Color(1,1,1,0.56),Color(1,1,1,0)])
-	nuvem.scale_amount_max = 2.4
+func fumaca(alvo,tipo := "vapor",onde := Vector3(0,0.93,-1.59)) -> CPUParticles3D:
+	var nuvem := Fumaca.criar(tipo)
+	nuvem.position = onde
 	alvo.add_child(nuvem)
 	return nuvem
 
@@ -232,6 +216,8 @@ func _physics_process(dt):
 	var cor: String = "branca" if sim.s.falhas.has("junta") else sim.s.historico.fumaca
 	escape.emitting = sim.ligado and cor!="limpa" and comandos.gas>0.4
 	if escape.emitting: escape.color = preload("res://mecanica/usados.gd").COR[cor]
+	borracha[0].emitting = Fumaca.arrasto(carro,[carro.front_left_wheel,carro.front_right_wheel])
+	borracha[1].emitting = Fumaca.arrasto(carro,[carro.rear_left_wheel,carro.rear_right_wheel])
 	eventos()
 	if not treino and not iniciou and ((comandos.gas>0.08 and sim.ligado and not comandos.mao and sim.marcha>0) or absf(carro.local_velocity.z)>1.0):
 		iniciou = true
