@@ -37,6 +37,20 @@ def visto(p,vid,olho=None,n=44):
     # vizinhos de quem aparece também ficam
     _,ix=np.unique(np.round(p.reshape(-1,3),4),axis=0,return_inverse=True);ix=ix.reshape(-1,3);m=np.zeros(ix.max()+1,np.int8);np.maximum.at(m,ix.ravel(),np.repeat(r,3));r=np.maximum(r,np.where(r==0,np.minimum(m[ix].max(1),1),0)).astype(np.int8)
     np.save(arq_,r);return r
+def desvira(k,minimo=4):
+    """dobras do modelo que ficaram do avesso: se as costas da face enxergam o céu e a frente não, vira"""
+    h=hashlib.sha1(P.astype(np.float32).tobytes()+k.tobytes()).hexdigest()[:12];arq_=f'cache_{NOME}_v{h}.npy'
+    if os.path.exists(arq_): m=np.load(arq_)
+    else:
+        g,ar=geo(P);c=P.mean(1);D=fib(44,-.22);Dv=[Vector(d) for d in D];S=g@D.T;tudo=bvh(P);m=np.zeros(len(P),bool)
+        for i in np.where(k&(ar>1e-10))[0]:
+            at=fr=0
+            for j in np.where(S[i]<-.12)[0]: at+=tudo.ray_cast(Vector(c[i]-g[i]*4e-4),Dv[j],9)[0] is None
+            if at<minimo: continue
+            for j in np.where(S[i]>.12)[0]: fr+=tudo.ray_cast(Vector(c[i]+g[i]*4e-4),Dv[j],9)[0] is None
+            m[i]=at>fr*1.5
+        np.save(arq_,m)
+    P[m]=P[m][:,::-1].copy();N[m]=N[m][:,::-1].copy();CC_[m]=CC_[m][:,::-1].copy();UV_[m]=UV_[m][:,::-1].copy();g,_=geo(P);ru=(N*g[:,None]).sum(2)<.1;ru&=m[:,None];N[ru]=np.repeat(g[:,None],3,1)[ru];print('  desviradas',m.sum(),'de',k.sum())
 def reduz(p,n,c,u,lim,uv,dobras=0):
     """decima um papel e traz de volta normal e cor da malha original"""
     q=p.reshape(-1,3);un,ix=np.unique(np.round(q,5),axis=0,return_inverse=True);ix=ix.reshape(-1,3)
@@ -47,7 +61,11 @@ def reduz(p,n,c,u,lim,uv,dobras=0):
     d=o.modifiers.new('d','DECIMATE');d.ratio=lim/len(ix);d.use_collapse_triangulate=True
     if dobras:
         # as dobras apertadas ficam por último na redução, para o reflexo não serrilhar
-        fn,_=geo(un[ix]);mm=np.zeros((len(un),3));np.add.at(mm,ix.ravel(),np.repeat(fn,3,0));mm/=np.linalg.norm(mm,axis=1)[:,None]+1e-12;pi_=np.ones(len(un));np.minimum.at(pi_,ix.ravel(),(np.repeat(fn,3,0)*mm[ix.ravel()]).sum(1));pe=1-np.clip((1-pi_)/.03,0,1);vg=o.vertex_groups.new(name='g');[vg.add([i],float(w),'REPLACE') for i,w in enumerate(pe)]
+        fn,_=geo(un[ix]);mm=np.zeros((len(un),3));np.add.at(mm,ix.ravel(),np.repeat(fn,3,0));mm/=np.linalg.norm(mm,axis=1)[:,None]+1e-12;pi_=np.ones(len(un));np.minimum.at(pi_,ix.ravel(),(np.repeat(fn,3,0)*mm[ix.ravel()]).sum(1));pe=1-np.clip((1-pi_)/.03,0,1)
+        if NOME=='palio':
+            # a beira aberta das chapas também espera: é ela que desenha as frestas
+            E_=np.sort(np.concatenate([ix[:,[0,1]],ix[:,[1,2]],ix[:,[2,0]]]),1);ue_,ct_=np.unique(E_,axis=0,return_counts=True);pe[np.unique(ue_[ct_==1])]=0
+        vg=o.vertex_groups.new(name='g');[vg.add([i],float(w),'REPLACE') for i,w in enumerate(pe)]
         d.vertex_group='g';d.vertex_group_factor=dobras
     m2=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));nt=len(m2.polygons)
     v=np.empty(len(m2.vertices)*3);m2.vertices.foreach_get('co',v);f=np.empty(nt*3,int);m2.loops.foreach_get('vertex_index',f);A=v.reshape(-1,3)[f].reshape(-1,3,3)
@@ -284,7 +302,7 @@ def cupula(c,frente,cima,rx,ry,alt,papel_,img,an=20,ar_=4,giro_u=1,cor='ffffff')
     poe(papel_,T,TN,TU,cor,1,img)
 def copia(papel_,V,F,FN,cor,img=None,U=None): poe(papel_,V[F],FN,None if U is None else U,cor,1,img)
 # frestas: onde a borda de uma chapa encontra outra
-def frestas(paineis,dist=.012,larg=.005,quem=None,zmin=0,alfa=.88):
+def frestas(paineis,dist=.012,larg=.005,quem=None,zmin=0,alfa=.88,minimo=.05):
     """paineis = [(nome,pontos p[n,3,3])]; percorre a borda de cada um e guarda o trecho vizinho a outro ainda não tratado"""
     B=[(n,p,bvh(p)) for n,p in paineis];feitas=0
     for a,(na,p,_) in enumerate(B):
@@ -311,7 +329,7 @@ def frestas(paineis,dist=.012,larg=.005,quem=None,zmin=0,alfa=.88):
                     usada.add((min(at,pr[0]),max(at,pr[0])));at=pr[0];cam.append(at)
                 if len(cam)<2: break
                 q=np.array([pt[v] for v in cam]);l=np.linalg.norm(np.diff(q,axis=0),axis=1).sum()
-                if l<.05: continue
+                if l<minimo: continue
                 q=reparte(q,.03);X=[]
                 for x in q:
                     if x[2]<zmin: X.append((None,None));continue
@@ -371,13 +389,36 @@ def soltas(p):
 def tira(k):
     global P,N,CC_,UV_,PAP,MO,OB_,cen_
     k=~k;P,N,CC_,UV_,PAP,MO,OB_,cen_=P[k],N[k],CC_[k],UV_[k],PAP[k],MO[k],OB_[k],cen_[k]
-UVPROPRIO={'placa':'placa','pneu_l':'pneu_l','pneu_b':'pneu_b','vw':'vw','freio_d':'freio_d'};DOBRAS={'pintura_f':.02,'pintura_p':.03,'capo':.03};MATTEX={'roda':'cor','lente':'lanterna','lanterna':'lanterna','farol':'farol','emblema':'cor'};PLANOS={};TAM={}
+MEDIOS=('palio','hilux','golf')
+UVPROPRIO={'placa':'placa','pneu_l':'pneu_l','pneu_b':'pneu_b','vw':'vw','freio_d':'freio_d'};DOBRAS={'pintura_f':.02,'pintura_p':.03,'capo':.03,**({'pintura':.04} if NOME in MEDIOS else {})};MATTEX={'roda':'cor','lente':'lanterna','lanterna':'lanterna','farol':'farol','emblema':'cor'};PLANOS={};TAM={}
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'desenhos.py')).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'detalhes.py')).read())
 # ---------- visibilidade ----------
 vid=np.isin(PAP.astype(str),VID);olho=None
+if NOME in('palio','golf'): desvira(kz('pintura','pintura_f','cor'))
 if NOME=='gol': olho=[(x,-.30+dy,1.13+dz) for x in(-.31,-.40,-.22) for dy in(0,.06) for dz in(0,.05)]
-V_=visto(P,vid,olho);k=V_>0;print('  vistos %d de %d (%d só pelo vidro)  %.0f s'%(k.sum(),len(k),(V_==1).sum(),time.time()-T0))
+V_=visto(P,vid,olho)
+def ceu(k,nd=26):
+    """quantas direções do céu cada face enxerga pela frente, medidas em quatro pontos dela"""
+    arq_=f"cache_{NOME}_c{hashlib.sha1(P.astype(np.float32).tobytes()+k.tobytes()).hexdigest()[:12]}.npy"
+    if os.path.exists(arq_): return np.load(arq_)
+    g,_=geo(P);c=P.mean(1);pts=np.stack([c]+[c*.3+P[:,j]*.7 for j in range(3)],1)+g[:,None]*5e-4;D=fib(nd,-.35);Dv=[Vector(d) for d in D];S=g@D.T;tudo=bvh(P);r=np.zeros(len(P))
+    for i in np.where(k)[0]:
+        js=np.where(S[i]>.12)[0]
+        for o in pts[i]:
+            o=Vector(o)
+            for j in js: r[i]+=tudo.ray_cast(o,Dv[j],9)[0] is None
+    np.save(arq_,r);return r
+if NOME=='hilux':
+    # o modelo traz cada chapa dobrada, uma cópia para cada lado: fica só a que mais vê o céu; na caçamba, que se vê pelos dois lados, ficam as duas
+    _,ix=np.unique(P.reshape(-1,3).round(4),axis=0,return_inverse=True);so=np.sort(ix.reshape(-1,3),1);_,g_=np.unique(so,axis=0,return_inverse=True);g_=g_.ravel();vm=np.zeros(g_.max()+1,int);np.maximum.at(vm,g_,V_);V_=vm[g_]
+    ce_=ceu((np.bincount(g_)[g_]>1)&(V_>0));K_=P.mean(1);cac=(K_[:,1]<-.98)&(K_[:,2]>.62)&(np.abs(K_[:,0])<.86)&(K_[:,1]>-2.6);nota=np.where(cac&(ce_>=6),999,ce_);mx=np.full(g_.max()+1,-1.);np.maximum.at(mx,g_,nota);V_[nota<mx[g_]]=0
+    gf_,_=geo(P);k=V_>0;id_=np.where(k)[0];_,pr=np.unique(g_[id_],return_index=True);dono=np.full(len(vm),-1);dono[g_[id_][pr]]=id_[pr];par=np.zeros(len(P),bool);par[id_]=(gf_[id_]*gf_[dono[g_[id_]]]).sum(1)<0
+    _,pv=np.unique(np.c_[g_[id_],par[id_]],axis=0,return_index=True);q=np.ones(len(id_),bool);q[pv]=False;V_[id_[q]]=0;P[par]+=gf_[par][:,None]*3e-4;
+    # protetor de caçamba preto: tudo que olha para dentro dela
+    dp=[0,-1.80,1.15]-K_;cb=(np.abs(K_[:,0])<.86)&(K_[:,1]<-.98)&(K_[:,1]>-2.62)&(K_[:,2]>.60)&(K_[:,2]<1.262)&((gf_*dp).sum(1)>.02)&kz('pintura','cor');PAP[cb]='cacamba';CC_[cb]=hexa('1b1c1e')
+    print('  folhas únicas',(V_>0).sum(),'dos dois lados',(par&(V_>0)).sum(),'%.0f s'%(time.time()-T0))
+k=V_>0;print('  vistos %d de %d (%d só pelo vidro)  %.0f s'%(k.sum(),len(k),(V_==1).sum(),time.time()-T0))
 P,N,CC_,UV_,PAP,MO,V_=P[k],N[k],CC_[k],UV_[k],PAP[k],MO[k],V_[k]
 PAP[(V_==1)&np.isin(PAP.astype(str),['cor','fosco','preto'])]='dentro'
 partes=lote(P,N,CC_,UV_,PAP,MO,ORC_[NOME],PLANOS,TAM)

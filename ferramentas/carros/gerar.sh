@@ -10,4 +10,10 @@ saida=${SAIDA:-$aqui/../../mundo/carros}
 mkdir -p "$saida"
 cd "$aqui"
 [ -f gol.blend ] || "$py" -I gol.py "$GIRO_FONTES"/glb/2b5c1ffec3b545168ab5280296cd5ffa.glb "$aqui/gol"
-printf '%s\n' ${@:-chevette spazio uno kadett fusca gol} | xargs -P 4 -I{} "$py" -I frota.py {} "$saida"
+carros=(${@:-chevette spazio uno kadett fusca gol palio golf hilux})
+# Os carros médios têm as lâmpadas fotografadas do modelo original, e o Golf ganha antes as quatro portas.
+for c in "${carros[@]}"; do case $c in
+	palio|hilux) [ -f assado/${c}_farol.json ] || { BRUTO=1 "$py" -I frota.py $c .; "$py" -I assa.py $c; } ;;
+	golf) [ -f golf_pronto.npz ] || { BRUTO=1 "$py" -I frota.py golf_original .; "$py" -I golf4.py; "$py" -I assa.py golf; } ;;
+esac; done
+printf '%s\n' "${carros[@]}" | xargs -P 4 -I{} "$py" -I frota.py {} "$saida"

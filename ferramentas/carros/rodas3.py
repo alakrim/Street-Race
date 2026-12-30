@@ -146,6 +146,52 @@ def roda_uno3(hexa):
     s.paraf(4,.049,f(.049)-.001,.0088,.0085,'aco','8a8e91',math.pi/4)
     s.gira('preto',[(f(.034)-.002,.0345),(f(.034)+.014,.0335),(f(.034)+.018,.0300),(f(.034)+.0195,.0002)],'1c1d1f',20)
     s.disco('preto',.002,.150,22,'0b0c0d');return s
+def roda_palio3(hexa):
+    # calota cinza de seis pares de raios, com os quatro parafusos à mostra e o emblema no meio
+    s=Roda();RA=.183;s.pneu(.277,.165,RA);cor='a4a8ab';RE=.1735
+    f=lambda r:.0470+.013*np.clip(1-((r-.085)/.085)**2,0,1)-.006*np.clip((.066-r)/.012,0,1)
+    F=[]
+    for k in range(6):
+        a=2*math.pi*k/6+math.pi/2;m=a+math.pi/6;g=lambda r,l:math.asin(l/r)
+        # vão largo, em trapézio, e o rasgo estreito no meio do par
+        F.append(arred_polar([(.1060,m-g(.106,.0120)),(.1300,m-g(.130,.0300)),(.1560,m-g(.156,.0440)),(.1595,m),(.1560,m+g(.156,.0440)),(.1300,m+g(.130,.0300)),(.1060,m+g(.106,.0120))],[.006,.012,.009,.001,.009,.012,.006],3))
+        F.append(arred_polar([(.1140,a-g(.114,.0050)),(.1560,a-g(.156,.0085)),(.1560,a+g(.156,.0085)),(.1140,a+g(.114,.0050))],[.004,.004,.004,.004],2))
+    for k in range(4):
+        a=2*math.pi*k/4+math.pi/4;c=np.array([.0470*math.cos(a),.0470*math.sin(a)]);F.append([(float(np.hypot(*q)),float(math.atan2(q[1],q[0]))) for q in (c+.0125*np.array([math.cos(t),math.sin(t)]) for t in np.linspace(0,2*math.pi,11)[:-1])])
+    s.face('calota_',f,RE,F,cor,fundo=.012,re_n=SEG,quina=.0026,ri=.0265,ri_n=20,aneis=[(.068,28,.5),(.078,28,0),(.094,30,.5),(.1665,44,.5)],papel_par='calota_',cor_par='5c6063')
+    s.gira('calota_',[(.050,RA+.0015),(.058,RA+.001),(.0610,RA-.004),(.0585,RA-.0085),(f(RE),RE)],cor)
+    s.gira('calota_',[(f(.0265)-.004,.0272),(f(.0265)-.0045,.0255)],'56595c',20);s.disco('vw',f(.0265)-.0035,.0262,20,'ffffff')
+    s.gira('preto',[(.034,.170),(.034,.060)],'101113',24);s.paraf(4,.0470,.034,.0085,.010,'aco','6d7174',math.pi/4);return s
+def roda_hilux(hexa):
+    # liga de 17 polegadas, seis pares de raios e seis porcas
+    s=Roda();RA=.2215;s.pneu(.384,.265,RA);cor='c3c7ca';RE=.203
+    f=lambda r:.0640-.026*np.clip((.150-r)/.15,0,1)**1.7+.004*np.clip((r-.170)/.03,0,1)
+    F=[]
+    for k in range(6):
+        a=2*math.pi*k/6+math.pi/2;m=a+math.pi/6;g=lambda r,l:math.asin(min(.95,l/r))
+        F.append(arred_polar([(.092,m-g(.092,.0115)),(.140,m-g(.140,.0300)),(.1930,m-g(.193,.0525)),(.1975,m),(.1930,m+g(.193,.0525)),(.140,m+g(.140,.0300)),(.092,m+g(.092,.0115))],[.006,.004,.010,.001,.010,.004,.006],3))
+        F.append(arred_polar([(.1050,a-g(.105,.0045)),(.1880,a-g(.188,.0165)),(.1900,a),(.1880,a+g(.188,.0165)),(.1050,a+g(.105,.0045))],[.004,.007,.001,.007,.004],2))
+    s.face('liga_',f,RE,F,cor,fundo=.030,re_n=SEG,quina=.0028,ri=.040,ri_n=20,aneis=[(.066,24,.5),(.082,24,0),(.120,36,.5),(.165,48,0)],papel_par='liga_p',cor_par='85898d')
+    s.gira('liga_',[(.0720,RA+.0015),(.0840,RA+.001),(.0870,RA-.004),(.0850,RA-.010),(.0740,RA-.0155),(f(RE),RE)],cor)
+    s.gira('liga_p',[(.036,RE-.001),(-.090,RE-.008)],'63676a',seg=22)
+    s.gira('liga_',[(f(.040)-.002,.0405),(f(.040)+.012,.0385),(f(.040)+.0145,.0335)],'b4b8bb',20);s.disco('vw',f(.040)+.0140,.0338,20,'ffffff');s.paraf(6,.0615,f(.0615)-.002,.0092,.012,'aco','9b9fa2')
+    s.disco('freio_d',-.010,.150,22,'ffffff');s.disco('preto',-.060,.200,22,'0a0b0c');return s
+def roda_golf(hexa):
+    # liga de 16 polegadas com seis raios em Y, cinco parafusos e tampa preta
+    s=Roda();RA=.2085;s.pneu(.316,.205,RA);cor='c4c8cb';RE=.190
+    f=lambda r:.0560-.016*np.clip((.135-r)/.135,0,1)**1.5+.003*np.clip((r-.160)/.03,0,1)
+    F=[];g=lambda r,l:math.asin(min(.95,l/r))
+    for k in range(6):
+        m=2*math.pi*k/6+math.pi/2;a=m+math.pi/6
+        # entre as pernas do mesmo Y: em V, com a ponta para o cubo
+        F.append(arred_polar([(.1080,m-g(.108,.0035)),(.1780,m-g(.178,.0335)),(.1840,m),(.1780,m+g(.178,.0335)),(.1080,m+g(.108,.0035))],[.004,.008,.001,.008,.004],3))
+        # entre um Y e outro: em U, fundo redondo perto do cubo
+        F.append(arred_polar([(.0740,a-g(.074,.0145)),(.1200,a-g(.120,.0225)),(.1780,a-g(.178,.0350)),(.1840,a),(.1780,a+g(.178,.0350)),(.1200,a+g(.120,.0225)),(.0740,a+g(.074,.0145))],[.013,.001,.008,.001,.008,.001,.013],4))
+    s.face('liga_',f,RE,F,cor,fundo=.026,re_n=SEG,quina=.0026,ri=.0335,ri_n=20,aneis=[(.056,24,.5),(.066,24,0),(.098,36,.5),(.1865,44,.5)],papel_par='liga_p',cor_par='80858a')
+    s.gira('liga_',[(.0640,RA+.0015),(.0750,RA+.001),(.0780,RA-.004),(.0760,RA-.0095),(.0670,RA-.0145),(f(RE),RE)],cor)
+    s.gira('liga_p',[(.032,RE-.001),(-.080,RE-.008)],'63676a',seg=22)
+    s.gira('preto',[(f(.0335)-.002,.0340),(f(.0335)+.006,.0330),(f(.0335)+.0075,.0290)],'1b1c1e',20);s.disco('vw',f(.0335)+.0072,.0292,20,'ffffff');s.paraf(5,.0500,f(.05)-.003,.0085,.004,'preto','303235',math.pi/2)
+    s.disco('freio_d',-.006,.140,22,'ffffff');s.disco('preto',-.052,.188,22,'0a0b0c');return s
 # ---------- desenhos do pneu ----------
 def lateral_pneu(textos,w=820,h=104,claro=(66,66,67)):
     from PIL import Image,ImageDraw,ImageFont,ImageFilter

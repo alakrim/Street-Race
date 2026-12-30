@@ -48,8 +48,12 @@ def interior(z_banco,yd_,yt_,larg,z_painel,y_painel,x_vol,tecido='3a3c42'):
     caixa((0,(yd_+yt_)/2-.1,z_banco-.14),(larg*.98,2.3,.03),'1b1b1d','cor',0)
     caixa((0,y_painel,z_painel-.10),(larg*.98,.34,.24),'222326','cor',.05);caixa((x_vol,y_painel-.12,z_painel+.03),(.36,.16,.07),'1c1d1f','cor',.025)
     anel((x_vol,y_painel-.32,z_painel-.02),(0,-1,.45),.185,.014);caixa((x_vol,y_painel-.30,z_painel-.03),(.32,.03,.05),'1b1c1e','cor',.01,Matrix.Rotation(-.42,3,'X'))
-def forro(zmin,alvo=1600,ins=.018):
-    k=(papel[corpo]=='pintura')&(P.mean(1)[:,2]>zmin)&(np.abs(P.mean(1)[:,0])<.812);p=P[k]-N[k]*ins;soma(p[:,::-1],'forro','232427',-N[k][:,::-1])
+def forro(zmin,alvo=1600,ins=.018,xm=.812,ys=(-9,9),zc=.80):
+    k=(papel[corpo]=='pintura')&(P.mean(1)[:,2]>zmin)&(np.abs(P.mean(1)[:,0])<xm)&(P.mean(1)[:,1]>ys[0])&(P.mean(1)[:,1]<ys[1]);p=P[k]-N[k]*ins
+    if NOME in('palio','golf','hilux'):
+        # chapa de parede dupla: só a de fora vira forro, e ele recua para o meio da cabine
+        r=P.mean(1)*[1,0,1]-[0,0,zc];r/=np.linalg.norm(r,axis=1)[:,None]+1e-9;g=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]);g/=np.linalg.norm(g,axis=1)[:,None]+1e-12;k&=(g*r).sum(1)>.55;v=P[k]*[1,0,1]-[0,0,zc];v/=np.linalg.norm(v,axis=2)[...,None]+1e-9;p=P[k]-v*(ins+.012)
+    soma(p[:,::-1],'forro','232427',-N[k][:,::-1])
 def apaga(k):
     global P,N,corpo,papel_c
     papel_c[k]='nada'
@@ -87,14 +91,22 @@ if NOME=='gol':
     papel_c[fr]='cor';cc_c[fr]=hexa('17181a')
     pv=(papel_c=='placa')&(K[:,2]<.1);papel_c[pv]='nada';placa(.415,1)
     rf=np.char.find(mo_c.astype(str),'refletor')>=0;papel_c[rf]='refletor'
+if NOME=='palio':
+    placa(.405,1,folga=.006);placa(.765,-1,folga=.004,base=False);forro(.80);interior(.46,.10,-.72,1.28,.92,.72,-.33)
+if NOME=='hilux':
+    placa(.60,1,folga=.006);placa(.555,-1,folga=.004);forro(1.0,xm=.90,ys=(-1.02,1.1),zc=1.1);interior(.80,.22,-.62,1.46,1.24,.86,-.38)
+    # parafusos do cubo original, que a roda nova cobre
+    papel_c[(np.abs(np.abs(K[:,1])-EE/2)<.17)&(np.abs(K[:,2]-RP)<.17)&(np.abs(K[:,0])>.60)&(papel_c!='pintura')]='nada'
+if NOME=='golf':
+    placa(.472,1,folga=.006);placa(.522,-1,folga=.004);forro(.80);interior(.46,.10,-.75,1.32,.94,.74,-.34)
 def caixas_roda(r,x0,x1,zc):
     for ey in(EE/2,-EE/2):
         for sx in(1,-1):
-            a=np.linspace(-.12,math.pi+(-.16 if NOME=='uno' and ey<0 else .12),22);T=[]
+            a=np.linspace(.06 if NOME=='palio' and ey>0 else -.12,math.pi+(-.16 if NOME=='uno' and ey<0 else .12),22);T=[]
             q=lambda t,x:(sx*x,ey+r*math.cos(t),zc+r*math.sin(t))
             for u,v in zip(a,a[1:]): T+=[[q(u,x0),q(v,x0),q(v,x1)],[q(u,x0),q(v,x1),q(u,x1)],[q(u,x0),q(v,x0),(sx*x0,ey,zc)]]
             T=np.array(T);g=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);c=np.array([sx*(x0+.12),ey,zc]);inv=((c-T.mean(1))*g).sum(1)<0;T[inv]=T[inv][:,::-1];soma(T,'cor','101113')
-if NOME!='gol': caixas_roda({'uno':.362,'spazio':.325,'chevette':.325,'kadett':.33,'fusca':.36}[NOME],.46,{'uno':.700,'spazio':.72,'chevette':.735,'kadett':.76,'fusca':.70}[NOME],RP)
+if NOME!='gol': caixas_roda({'hilux':.474,'palio':.335,'golf':.352,'uno':.362,'spazio':.325,'chevette':.325,'kadett':.33,'fusca':.36}[NOME],.50 if NOME=='hilux' else .46,{'hilux':.80,'palio':.755,'golf':.80,'uno':.700,'spazio':.72,'chevette':.735,'kadett':.76,'fusca':.70}[NOME],RP)
 ucorpo=t.u[corpo].copy()
 if NOME in('gol','uno','kadett'):
     fila=('gol','uno','kadett').index(NOME);z_='refletor' if NOME=='gol' else 'farol';papel_c[papel_c==z_]='farol_novo'

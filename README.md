@@ -19,8 +19,11 @@ Protótipo de direção em português brasileiro. O VW Gol 1.6 Mi tem tração d
 | Fiat Uno Mille | 1991 | 3692 × 1548 × 1445 | 2361 | Rival |
 | Chevrolet Kadett SL/E | 1989 | 3998 × 1663 × 1390 | 2520 | Rival |
 | VW Fusca 1300 | 1969 | 4026 × 1540 × 1500 | 2400 | Rival |
+| Fiat Palio Fire | 2008 | 3827 × 1634 × 1433 | 2373 | Rival |
+| VW Golf GTI | 2004 | 4149 × 1735 × 1439 | 2511 | Rival |
+| Toyota Hilux SRV 3.0 | 2012 | 5260 × 1835 × 1860 | 3085 | Rival |
 
-Os dois rivais são sorteados a cada corrida, com cores de época. As medidas do Gol e do Spazio e as externas do Chevette vêm de fichas publicadas. Falta conferir em catálogo de época o entre-eixos do Chevette, as medidas do Uno e do Fusca, as do Kadett (as fontes divergem) e os detalhes de acabamento de cada versão. A mecânica dos rivais ainda é a do Gol: só a carroceria muda.
+Os dois rivais são sorteados a cada corrida, com cores de época. As medidas do Gol, do Spazio, do Palio, do Golf e da Hilux e as externas do Chevette vêm de fichas publicadas. Falta conferir em catálogo de época o entre-eixos do Chevette, as medidas do Uno e do Fusca, as do Kadett (as fontes divergem) e os detalhes de acabamento de cada versão. A mecânica dos rivais ainda é a do Gol: só a carroceria muda.
 
 ## Desenvolvimento
 
@@ -41,7 +44,7 @@ W acelera, S freia, A/D esterçam, C pisa na embreagem e espaço aciona o freio 
 - `mundo/chassi.gd` liga a unidade de força ao controlador de rodas, suspensão e diferenciais. As zonas recebem o impulso do contato no referencial do carro.
 - `mundo/` gera geometria e agrupa superfícies por trecho. Os PNGs são distribuídos prontos. Os geradores opcionais em `ferramentas/` usam Python, Pillow, NumPy e SciPy.
 - `mundo/frota.gd` lista os carros, as medidas e as cores. `mundo/modelo.gd` monta a carroceria sobre a física. Cada carro tem uma superfície opaca (`carro.gdshader`), uma de vidro com frestas e letreiros (`carro_vidro.gdshader`), uma malha simples só para a sombra, uma roda repetida quatro vezes e uma folha de desenhos de 1024 × 1024.
-- `ferramentas/carros/` transforma os modelos originais nos GLB do jogo: acerta as medidas, separa as peças, reduz a malha e, no Gol, modela a traseira de duas portas. `leve.py` tira o que nunca aparece, grava a luz ambiente nos vértices e junta tudo em poucas superfícies. Os arquivos `det_*.py` guardam o que é próprio de cada carro. `rodas3.py` modela pneus, rodas e calotas do trio. `gol3.py` e `uno3.py` refazem as partes da lataria que os modelos de origem traziam erradas. Gol, Fusca e Uno são a referência de acabamento. Chevette, 147 e Kadett ainda estão no acabamento anterior. `ferramentas/retratos.gd` e `ferramentas/fotos.gd` refazem as imagens da interface e da documentação.
+- `ferramentas/carros/` transforma os modelos originais nos GLB do jogo: acerta as medidas, separa as peças, reduz a malha e, no Gol, modela a traseira de duas portas. `leve.py` tira o que nunca aparece, grava a luz ambiente nos vértices e junta tudo em poucas superfícies. Os arquivos `det_*.py` guardam o que é próprio de cada carro. `rodas3.py` modela pneus, rodas e calotas do trio. `gol3.py` e `uno3.py` refazem as partes da lataria que os modelos de origem traziam erradas. `golf4.py` refaz o Golf de quatro portas brasileiro a partir de um de duas, com as linhas medidas em foto. `assa.py` fotografa o miolo das lanternas e dos faróis do modelo original para desenhar na lente. Gol, Fusca, Uno, Palio, Golf e Hilux são a referência de acabamento. Chevette, 147 e Kadett ainda estão no acabamento anterior. `ferramentas/retratos.gd` e `ferramentas/fotos.gd` refazem as imagens da interface e da documentação.
 
 ## Créditos
 
@@ -55,6 +58,9 @@ Modelos de carro publicados no Sketchfab com a licença [CC BY 4.0](https://crea
 - [Fiat Uno 2001](https://sketchfab.com/3d-models/cf685e42e7b54f348f6d5c145f1175dc), de B.M.A.
 - [Opel Kadett E](https://sketchfab.com/3d-models/ebfcbe8a80464f2aa65fb19c90070647), de poormancantaffordto3dmodels.
 - [Beetle/Fusca](https://sketchfab.com/3d-models/cb6e82e73386448fb3b4e2dd25255a5e), de soujagah.
+- [Palio Fire 2008](https://sketchfab.com/3d-models/7ee1eddd37e54b1fb038a6e7ced29d4d), de Davi Melo.
+- [Golf R32](https://sketchfab.com/3d-models/8171332b39be45e896a7fdf3c3e66354), de Nick Broad. As laterais de quatro portas e os para-choques do GTI foram modelados para este jogo.
+- [Toyota Hilux 2007](https://sketchfab.com/3d-models/0234ebed01ee4b87affed0e58673247e), de David_Holiday.
 
 Céu e texturas da [Poly Haven](https://polyhaven.com), em CC0: wide_street_01, asphalt_02, painted_plaster_wall, painted_metal_shutter, concrete_wall_008, clay_roof_tiles_02, brick_wall_006 e bark_brown_02. Nomes e emblemas pertencem às montadoras. O projeto não tem vínculo com elas.
 

@@ -10,7 +10,7 @@ t_=kz('freio','pisca')&(cen_[:,1]>1);PAP[t_]='pisca';CC_[t_]=hexa('e58a1e')
 # o emblema redondo na tampa do motor não existe neste carro
 tira(kz('cromo','cor')&(np.char.find(OB_,'Rear_3')>=0)&(np.abs(cen_[:,0])<.045)&(cen_[:,2]>.80)&(cen_[:,2]<.90))
 # frisos finos: prata clara, que lê como cromo mesmo com um pixel de largura
-k=kz('cromo','cor')&(np.abs(cen_[:,0])>.50)&(np.abs(cen_[:,2]-.865)<.055)&(cen_[:,1]>-1.25)&(cen_[:,1]<1.25);FRISO=P[k&(cen_[:,0]>0)]
+k=kz('cromo','cor')&(np.abs(cen_[:,0])>.50)&(np.abs(cen_[:,2]-.865)<.055)&(cen_[:,1]>-1.25)&(cen_[:,1]<1.25);n_,a_=geo(P[k]);FRISO=P[k&(cen_[:,0]>0)]
 k=kz('cromo')&((np.char.find(OB_,'Front_2')>=0)|((np.char.find(OB_,'_2')>=0)&(np.abs(cen_[:,0])>.48)&(cen_[:,2]>.836)&(cen_[:,2]<.922)&(np.ptp(P[...,2],axis=1)<.03)));PAP[k]='prata';CC_[k]=hexa('e6e8ea')
 folha.poe('farol',farol_fusca());folha.poe('lanterna',lanterna_fusca())
 def grelha_fusca():

@@ -16,6 +16,9 @@ const CARROS := {
 	"uno": {"nome":"Fiat Uno Mille","ano":1991,"eixo":1.1805,"bitola":0.660,"raio":0.279},
 	"kadett": {"nome":"Chevrolet Kadett SL/E","ano":1989,"eixo":1.260,"bitola":0.698,"raio":0.290},
 	"fusca": {"nome":"VW Fusca 1300","ano":1969,"eixo":1.200,"bitola":0.645,"raio":0.312},
+	"palio": {"nome":"Fiat Palio Fire","ano":2008,"eixo":1.1865,"bitola":0.700,"raio":0.277},
+	"golf": {"nome":"VW Golf GTI","ano":2004,"eixo":1.2555,"bitola":0.7565,"raio":0.316},
+	"hilux": {"nome":"Toyota Hilux SRV 3.0","ano":2012,"eixo":1.5425,"bitola":0.770,"raio":0.384},
 }
 const ARQUIVOS := {
 	"gol": preload("res://mundo/carros/gol.glb"),
@@ -24,6 +27,9 @@ const ARQUIVOS := {
 	"uno": preload("res://mundo/carros/uno.glb"),
 	"kadett": preload("res://mundo/carros/kadett.glb"),
 	"fusca": preload("res://mundo/carros/fusca.glb"),
+	"palio": preload("res://mundo/carros/palio.glb"),
+	"golf": preload("res://mundo/carros/golf.glb"),
+	"hilux": preload("res://mundo/carros/hilux.glb"),
 }
 
 # Cores de época, com o quanto cada tinta é metálica.
@@ -33,6 +39,9 @@ const CORES := {
 	"uno": [["cbccc7",0.0],["8f1d22",0.0],["2f5d4e",0.35]],
 	"kadett": [["2f4a63",0.5],["7d1420",0.35],["b9bdc0",0.65]],
 	"fusca": [["7f9aa6",0.0],["d8cfb4",0.0],["b5402a",0.0]],
+	"palio": [["b3171c",0.0],["b4b8bb",0.65],["dcddda",0.0]],
+	"golf": [["23262b",0.40],["a9adb1",0.70],["1f4a3c",0.45]],
+	"hilux": [["b4b8bb",0.65],["1f2226",0.35],["dddeda",0.0]],
 }
 
 # Sorteia rivais diferentes entre si. O Gol fica reservado ao jogador.
