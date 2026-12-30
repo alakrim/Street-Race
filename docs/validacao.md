@@ -1,6 +1,6 @@
-# Validação da versão 0.3
+# Validação da versão 0.3.1
 
-Ambiente de desenvolvimento com Godot 4.7.2, Jolt, física a 120 Hz e renderização de compatibilidade. A suíte roda em uma cópia dos arquivos versionados, após importar os recursos. Os números abaixo descrevem a simulação em Linux. A opção `--fixed-fps` fixa o avanço do relógio do teste. Ela não mede desempenho gráfico.
+Ambiente de desenvolvimento com Godot 4.7.1, Jolt, física a 120 Hz e renderização de compatibilidade. A suíte roda em uma cópia dos arquivos versionados, após importar os recursos. Os números abaixo descrevem a simulação em Linux. A opção `--fixed-fps` fixa o avanço do relógio do teste. Ela não mede desempenho gráfico.
 
 | Ensaio | Resultado observado |
 | --- | --- |
@@ -17,7 +17,15 @@ Ambiente de desenvolvimento com Godot 4.7.2, Jolt, física a 120 Hz e renderiza�
 
 A cena e os scripts compilados, extraídos do APK, também abriram na Godot para Linux em 1600 × 720. A validação móvel ainda exige instalação no aparelho, medição térmica e de tempo por quadro, confirmação da sensibilidade do volante com 40° de inclinação, teste dos botões de volume em aparelhos de fabricantes diferentes e teste das pulsações no motor de vibração físico.
 
-Na versão 0.3 cada quadro tem cerca de 240 chamadas de desenho e 370 mil triângulos, somadas as sombras, contra 137 e 175 mil na 0.2 (medido em 1600 × 720 no Linux, com três carros na tela). O tempo de quadro em aparelho ainda não foi medido.
+Peso de cada quadro, somadas as sombras, em oito pontos da pista (1600 × 720 no Linux, com três carros na tela):
+
+| Versão | Chamadas de desenho | Triângulos | Memória de textura |
+| --- | --- | --- | --- |
+| 0.2 | 131 a 140 | 155 a 188 mil | 32 MB |
+| 0.3.0 | 216 a 247 | 348 a 376 mil | 77 MB |
+| 0.3.1 | 156 a 185 | 204 a 230 mil | 62 MB |
+
+O tempo de quadro em aparelho ainda não foi medido.
 
 ## Escopo
 

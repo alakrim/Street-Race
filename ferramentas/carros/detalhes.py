@@ -1,0 +1,28 @@
+# o que cada carro tem de próprio: orçamento de malha, faixas dos desenhos, frestas, frisos e emblemas
+MAT.update({'farol_novo':(.08,.07,2),'lant':(0,.10,0),'pisca_t':(0,.10,2),'prata':(.35,.34,2),'creme':(0,.30,2),'pintura_f':(0,.16,1),'borr':(0,.8,2),'grade':(0,.45,2)})
+FIXA['cromo']='f1f3f5'
+ORC_={'gol':{'pintura':8000,'pintura_f':6000,'borr':1500,'cor':3800,'dentro':7000,'cromo':1600,'metal':300,'vidro':520,'freio':300,'lente':200,'farol_novo':260,'vidro_farol':260,'forro':700,'reflexo':60,'volante':1100,'fosco':300,'emb_16':260,'emb_turbo':300,'pisca':80},
+ 'uno':{'pintura':8000,'cor':2600,'dentro':2200,'vidro':500,'freio':260,'lant':300,'pisca':160,'pisca_t':120,'farol_novo':260,'forro':500,'cromo':300,'grade':60},
+ 'fusca':{'pintura':7000,'cor':2600,'dentro':2400,'cromo':4600,'vidro':400,'freio':200,'pisca':160,'lant':200},
+ 'chevette':{'pintura':6500,'cor':2600,'dentro':2200,'cromo':3000,'metal':900,'vidro':500,'*':700},
+ 'spazio':{'pintura':6500,'cor':3600,'dentro':2200,'cromo':1200,'metal':500,'vidro':500,'fosco':900,'espelhos':300,'*':900},
+ 'kadett':{'pintura':6500,'cor':2600,'dentro':2200,'cromo':1800,'metal':600,'vidro':500,'freio':500,'farol_novo':300,'pisca':200}}
+ORCR_={'pneu':620,'metal':900,'cromo':360,'cor':360,'roda':1000,'tex:roda':1500,'*':500}
+PLANOS_R={};RODA_NOVA={}
+CIDADE={'gol':('SP - VILA NOVA','GDR 2000',False),'chevette':('SP - VILA NOVA','GDR 1976',True),'spazio':('MG - BETIM','GDR 1983',False),'uno':('MG - BETIM','GDR 1991',False),'kadett':('SP - S J CAMPOS','GDR 1989',False),'fusca':('SP - S B CAMPO','GDR 1969',True)}
+folha.poe('placa',placa_img(*CIDADE[NOME]))
+def faixa(k,f=.004): q=P[k];ax=np.abs(q[...,0]);return (*np.quantile(ax,[f,1-f]),*np.quantile(q[...,2],[f,1-f]))
+def plano(img,x0,x1,z0,z1,y0=None,dy=1.0):
+    """desenho visto de frente; dy soma a parte que dobra para o lado"""
+    def f(p,n):
+        a=np.abs(p[...,0])+(0 if y0 is None else np.abs(p[...,1]-y0)*dy);return img,np.stack([(a-x0)/(x1-x0),(p[...,2]-z0)/(z1-z0)],2)
+    return f
+kz=lambda *r:np.isin(PAP.astype(str),r);cen_=P.mean(1);desenha=lambda:None
+OB_=np.concatenate([ob_c[papel_c!='nada'],np.array(['x']*(len(P)-(papel_c!='nada').sum()),object)]).astype(str)
+def painel_de(chaves,papeis=('pintura',)):
+    """chapas do modelo original, por nome do objeto"""
+    ob=OB_;r=[]
+    for nome,ch in chaves:
+        k=np.isin(PAP.astype(str),papeis)&(np.char.find(ob,ch)>=0);r.append((nome,P[k]))
+    return r
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),f'det_{NOME}.py')).read()) if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)),f'det_{NOME}.py')) else None

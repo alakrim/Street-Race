@@ -6,3 +6,4 @@ __pycache__/
 ferramentas/carros/gol.blend*
 ferramentas/carros/gol.json
 ferramentas/carros/gol.npz
+ferramentas/carros/cache_*.npy

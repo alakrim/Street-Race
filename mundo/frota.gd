@@ -11,9 +11,9 @@ const OLHOS := Vector3(-0.31,1.13,0.30)
 const CARROS := {
 	"gol": {"nome":"VW Gol 1.6 Mi","ano":2000,"eixo":1.234,"bitola":0.712,"raio":0.292,"roda":"calota","sem":"emb_turbo"},
 	"gol_turbo": {"arquivo":"gol","nome":"VW Gol 1.0 16V Turbo","ano":2001,"eixo":1.234,"bitola":0.712,"raio":0.292,"roda":"liga","sem":"emb_16"},
-	"chevette": {"nome":"Chevrolet Chevette SL","ano":1976,"mascara":"res://mundo/carros/chevette_mascara.png","eixo":1.1975,"bitola":0.664,"raio":0.293},
+	"chevette": {"nome":"Chevrolet Chevette SL","ano":1976,"eixo":1.1975,"bitola":0.664,"raio":0.293},
 	"spazio": {"nome":"Fiat 147 Spazio TR","ano":1983,"eixo":1.1125,"bitola":0.672,"raio":0.277},
-	"uno": {"nome":"Fiat Uno Mille","ano":1996,"eixo":1.1805,"bitola":0.660,"raio":0.279},
+	"uno": {"nome":"Fiat Uno Mille","ano":1991,"eixo":1.1805,"bitola":0.660,"raio":0.279},
 	"kadett": {"nome":"Chevrolet Kadett SL/E","ano":1989,"eixo":1.260,"bitola":0.698,"raio":0.290},
 	"fusca": {"nome":"VW Fusca 1300","ano":1969,"eixo":1.200,"bitola":0.645,"raio":0.312},
 }

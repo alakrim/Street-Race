@@ -16,7 +16,7 @@ Protótipo de direção em português brasileiro. O VW Gol 1.6 Mi tem tração d
 | VW Gol 1.0 16V Turbo | 2001 | 3883 × 1621 × 1415 | 2468 | Jogador, nos classificados |
 | Chevrolet Chevette SL | 1976 | 4120 × 1570 × 1320 | 2395 | Rival |
 | Fiat 147 Spazio TR | 1983 | 3742 × 1545 × 1350 | 2225 | Rival |
-| Fiat Uno Mille | 1996 | 3692 × 1548 × 1445 | 2361 | Rival |
+| Fiat Uno Mille | 1991 | 3692 × 1548 × 1445 | 2361 | Rival |
 | Chevrolet Kadett SL/E | 1989 | 3998 × 1663 × 1390 | 2520 | Rival |
 | VW Fusca 1300 | 1969 | 4026 × 1540 × 1500 | 2400 | Rival |
 
@@ -24,7 +24,7 @@ Os dois rivais são sorteados a cada corrida, com cores de época. As medidas do
 
 ## Desenvolvimento
 
-Use Godot 4.7.2, Jolt, renderizador de compatibilidade e física a 120 Hz. Na raiz do projeto:
+Use Godot 4.7.1 ou mais nova da série 4.7, Jolt, renderizador de compatibilidade e física a 120 Hz. Na raiz do projeto:
 
 ```sh
 godot --headless --import
@@ -40,8 +40,8 @@ W acelera, S freia, A/D esterçam, C pisa na embreagem e espaço aciona o freio 
 - `mecanica/` contém o estado serializável, os parâmetros do carro, o balanço de torque, a térmica e a economia. Não depende de nós de cena.
 - `mundo/chassi.gd` liga a unidade de força ao controlador de rodas, suspensão e diferenciais. As zonas recebem o impulso do contato no referencial do carro.
 - `mundo/` gera geometria e agrupa superfícies por trecho. Os PNGs são distribuídos prontos. Os geradores opcionais em `ferramentas/` usam Python, Pillow, NumPy e SciPy.
-- `mundo/frota.gd` lista os carros, as medidas e as cores. `mundo/modelo.gd` monta a carroceria sobre a física e troca os materiais pelo papel de cada peça (pintura, vidro, cromo, farol, freio).
-- `ferramentas/carros/` transforma os modelos originais nos GLB do jogo: acerta as medidas, separa as peças, reduz a malha e, no Gol, modela a traseira de duas portas. `ferramentas/retratos.gd` e `ferramentas/fotos.gd` refazem as imagens da interface e da documentação.
+- `mundo/frota.gd` lista os carros, as medidas e as cores. `mundo/modelo.gd` monta a carroceria sobre a física. Cada carro tem uma superfície opaca (`carro.gdshader`), uma de vidro com frestas e letreiros (`carro_vidro.gdshader`), uma malha simples só para a sombra, uma roda repetida quatro vezes e uma folha de desenhos de 1024 × 1024.
+- `ferramentas/carros/` transforma os modelos originais nos GLB do jogo: acerta as medidas, separa as peças, reduz a malha e, no Gol, modela a traseira de duas portas. `leve.py` tira o que nunca aparece, grava a luz ambiente nos vértices e junta tudo em poucas superfícies. Os arquivos `det_*.py` guardam o que é próprio de cada carro. Gol, Fusca e Uno são a referência de acabamento. Chevette, 147 e Kadett ainda estão no acabamento anterior. `ferramentas/retratos.gd` e `ferramentas/fotos.gd` refazem as imagens da interface e da documentação.
 
 ## Créditos
 

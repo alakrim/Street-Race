@@ -86,7 +86,6 @@ if NOME=='gol':
     es=np.char.find(mo_c.astype(str),'espelho')>=0;print('  espelho',es.sum());papel_c[es]='reflexo'
     fr=(np.char.find(ob_c.astype(str),'F_carro_003')>=0)|(np.char.find(ob_c.astype(str),'F_carro.003')>=0)|(np.char.find(ob_c.astype(str),'F_carro.002')>=0);print('  grade',fr.sum());fr|=(np.char.find(ob_c.astype(str),'F_carro_0')>=0)&(np.abs(K[:,0])<.19+(K[:,2]-.62)*.5)&(K[:,1]-0>.72-1.234+1.234*2-1.234)&(K[:,2]>.628)&(K[:,2]<.742)
     papel_c[fr]='cor';cc_c[fr]=hexa('17181a')
-    for x in(-.735,.735): caixa((x,(-1.70-2.124)/2+1.234,.222),(.060,.424,.118),'1d1e20','cor',.012)
     pv=(papel_c=='placa')&(K[:,2]<.1);papel_c[pv]='nada';placa(.415,1)
     rf=np.char.find(mo_c.astype(str),'refletor')>=0;papel_c[rf]='refletor'
 def caixas_roda(r,x0,x1,zc):
