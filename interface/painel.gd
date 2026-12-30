@@ -23,9 +23,8 @@ const DESCRICOES := [
 	"Arraste a alavanca pelo H para trocar de marcha. A embreagem é automática e o motor não morre. Freios com ABS.",
 	"Segure um botão de volume para pisar na embreagem e solte para acoplar. O motor pode morrer e a marcha pode arranhar.",
 ]
-const LADO = [preload("res://interface/gol_lado.png"),preload("res://interface/gol_turbo_lado.png")]
-const PARALAMA = [preload("res://interface/gol_paralama.png"),preload("res://interface/gol_turbo_paralama.png")]
-const TOPO = preload("res://interface/gol_topo.png")
+# Desenhos dos menus: só ficam na memória de vídeo enquanto um menu os usa.
+var artes := {}
 var jogo
 var m
 var c
@@ -51,6 +50,9 @@ var restante := 0.0
 var w := 1280.0
 var h := 720.0
 var mapa := PackedVector2Array()
+# O mesmo traçado com um ponto a cada seis metros, que é o que se desenha.
+var traco := PackedVector2Array()
+const PASSO := 6
 var corpo := FontVariation.new()
 var caixas := {}
 var usados
@@ -70,7 +72,9 @@ func iniciar(alvo):
 	var centro := limites.get_center()
 	for pt in jogo.pista.pontos:
 		mapa.append((Vector2(-pt.z,pt.x)-centro)*minf(149.0/limites.size.x,109.0/limites.size.y)+Vector2(119,96))
-	mapa.append(mapa[0])
+	for i in range(0,mapa.size(),PASSO):
+		traco.append(mapa[i])
+	traco.append(mapa[0])
 	calibrar()
 	aplicar_volume()
 	alavanca = posicao(m.marcha)
@@ -160,6 +164,8 @@ func abrir(destino: String):
 	for id in p:
 		p[id] = 0.0
 	tela = destino
+	if tela=="pista":
+		artes.clear()
 	restante = 0.0
 	get_tree().paused = tela!="pista"
 	if tela=="usados":
@@ -582,10 +588,12 @@ func _draw():
 # e o direito acelera e troca; com setas, os pedais ficam à direita.
 func pista_hud():
 	caixa(Rect2(24,22,188,148),VIDRO,18)
-	draw_polyline(mapa,Color("525b68"),8,true)
-	draw_polyline(mapa,CINZA,3,true)
+	draw_polyline(traco,Color("525b68"),8,true)
+	draw_polyline(traco,CINZA,3,true)
 	if jogo.pos>1:
-		draw_polyline(mapa.slice(0,jogo.pos+1),LIMA,4,true)
+		var feito := traco.slice(0,jogo.pos/PASSO+1)
+		feito.append(mapa[jogo.pos])
+		draw_polyline(feito,LIMA,4,true)
 	for i in jogo.pista.lombadas:
 		draw_circle(mapa[i],3.5,Color("ff993a"))
 	for rival in jogo.rivais:
@@ -741,6 +749,11 @@ func mapas(x: float,y: float):
 	if jogo.iniciou and jogo.resultado=="":
 		txt("Trocar de mapa abandona a corrida em andamento.",x+60,y+242,19,CINZA,false,corpo)
 
+func arte(nome: String) -> Texture2D:
+	if not artes.has(nome):
+		artes[nome] = load("res://interface/%s.png"%nome)
+	return artes[nome]
+
 func oficina(x: float,y: float):
 	var s: Dictionary = m.s
 	caixa(Rect2(x-36,y-29,1134,638),TINTA,26)
@@ -796,7 +809,7 @@ func oficina(x: float,y: float):
 
 func diagrama(a: Vector2,parte: Array):
 	caixa(Rect2(a.x-138,a.y-145,265,312),Color("19232e"),18)
-	draw_texture_rect(TOPO,Rect2(a.x-64,a.y-133,128,256),false,Color(1,1,1,0.92))
+	draw_texture_rect(arte("gol_topo"),Rect2(a.x-64,a.y-133,128,256),false,Color(1,1,1,0.92))
 	txt(m.ficha.modelo,a.x,a.y+136,20,CINZA,true)
 	if not parte.is_empty():
 		var pt := a+Vector2((parte[5]-0.5)*108,(parte[6]-0.5)*226-5)
@@ -817,13 +830,13 @@ func mercado(x: float,y: float):
 	caixa(Rect2(x,y+155,620,242),Color("202b39"),16)
 	# Retrato lateral, para-lama repintado e pluma do escapamento.
 	var a := Vector2(x+50,y+352)
-	var retrato: Texture2D = LADO[1 if s.turbo else 0]
+	var retrato := arte("gol_turbo_lado" if s.turbo else "gol_lado")
 	var k_foto := 500.0/1024
 	var canto := a+Vector2(0,-362*k_foto)
 	draw_line(a+Vector2(-20,0),a+Vector2(530,0),LINHA,2)
 	draw_texture_rect(retrato,Rect2(canto,Vector2(1024,384)*k_foto),false)
 	if u.atual=="lataria" and not s.historico.pintura.is_empty():
-		var remendo: Texture2D = PARALAMA[1 if s.turbo else 0]
+		var remendo := arte("gol_turbo_paralama" if s.turbo else "gol_paralama")
 		draw_texture_rect(remendo,Rect2(canto+Vector2(222,130)*k_foto,remendo.get_size()*k_foto),false)
 		draw_line(canto+Vector2(316,160)*k_foto,canto+Vector2(321,300)*k_foto,TINTA,3)
 	if u.giro>0 and s.historico.fumaca!="limpa":

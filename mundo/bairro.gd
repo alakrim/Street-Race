@@ -73,6 +73,8 @@ func predio(i: int,lado: int):
 	# Cada casa recua um pouco diferente da calçada.
 	var origem := Transform3D(p.base(i)*Basis(Vector3.UP,-lado*PI/2),p.ponto(i,lado*(11.4+rng.randf()*0.8)))
 	var inacabado := andares>1 and rng.randf()<0.16
+	for x in [l,concreto,portas]:
+		x.sem_fundo = false
 	for x in [l,reboco,concreto,portas,janelas,telhado,tijolo]:
 		x.origem = origem
 		x.desvio = Vector2(i*0.137,lado*0.31)
@@ -102,6 +104,8 @@ func predio(i: int,lado: int):
 	else:
 		concreto.caixa(Vector3(0,h,-3.6),Vector3(10.24,0.28,7.6),CONCRETO)
 		concreto.caixa(Vector3(0,h+0.42,-0.05),Vector3(9.96,0.62,0.16),cor.lightened(0.1))
+	for x in [l,concreto,portas]:
+		x.sem_fundo = true
 	reboco.caixa(Vector3(0,0.37,0.05),Vector3(9.96,1.7,0.18),cor.darkened(0.4))
 	for a in range(1,andares):
 		var y := 3.35*a
@@ -155,6 +159,8 @@ func predio(i: int,lado: int):
 	if rng.randf()<0.36 and andares>2:
 		cilindro(l,Vector3(1,h+0.75,-1.9),0.82,1.15,Color("2f6ea5"))
 		cilindro(l,Vector3(1,h+1.42,-1.9),0.88,0.18,Color("27588a"))
+	for x in [l,concreto,portas]:
+		x.sem_fundo = false
 
 func cilindro(lote,c: Vector3,r: float,h: float,cor: Color):
 	var t: Transform3D = lote.origem
@@ -239,6 +245,27 @@ func viaduto(i: int):
 	texto(6,1,7.721,5.72,7.31,1.1)
 	texto(7,1,6.56,5.72,7.31,1.1)
 
+# Superfícies miúdas se juntam em trechos de 100 m: metade das chamadas de
+# desenho por quase nenhum triângulo a mais. O resto fica em trechos de 50 m.
+const MIUDAS := ["portas","janelas","telhado","tijolo","tronco"]
+
+func abrir_lotes(bloco: int,superficies: Dictionary,repetir: Dictionary):
+	l = Lote.new()
+	for nome in superficies:
+		if nome in MIUDAS and bloco%100!=0:
+			continue
+		var lote := Lote.new()
+		lote.escala = repetir.get(nome,0.0)
+		set(nome,lote)
+
+func fechar_lotes(bloco: int,superficies: Dictionary,sombreiam: Array):
+	l.fechar(self,mat).visibility_range_end = 178
+	for nome in superficies:
+		if nome in MIUDAS and bloco%100==0 and bloco+50<p.n:
+			continue
+		if get(nome).total>0:
+			get(nome).fechar(self,superficies[nome],nome in sombreiam).visibility_range_end = 205 if nome in MIUDAS else 178
+
 func construir(circuito,sol):
 	ambiente(sol)
 	p = circuito
@@ -256,11 +283,7 @@ func construir(circuito,sol):
 	}
 	var repetir := {"reboco":0.29,"concreto":0.25,"portas":0.42,"telhado":0.36,"tijolo":0.42,"tronco":0.5}
 	for bloco in range(0,p.n,50):
-		l = Lote.new()
-		for nome in superficies:
-			var lote := Lote.new()
-			lote.escala = repetir.get(nome,0.0)
-			set(nome,lote)
+		abrir_lotes(bloco,superficies,repetir)
 		for i in range(bloco+6,mini(bloco+50,p.n),10):
 			for lado in [-1,1]:
 				if i%30==6:
@@ -269,10 +292,7 @@ func construir(circuito,sol):
 					arvore(i,lado)
 				if abs(i-36)>6 and abs(i-466)>6:
 					predio(i,lado)
-		l.fechar(self,mat).visibility_range_end = 178
-		for nome in superficies:
-			if get(nome).total>0:
-				get(nome).fechar(self,superficies[nome],nome in ["reboco","concreto","telhado","tijolo","folhas"]).visibility_range_end = 178
+		fechar_lotes(bloco,superficies,["reboco","concreto","telhado","tijolo","folhas"])
 	l = Lote.new()
 	concreto = Lote.new()
 	concreto.escala = 0.25

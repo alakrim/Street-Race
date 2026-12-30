@@ -70,7 +70,8 @@ func faixa(l,i,x1,x2,h,cor):
 	l.quad(ponto(i+1,x1,h),ponto(i+1,x2,h),ponto(i,x2,h),ponto(i,x1,h),cor,Rect2(x1/6.0,-(i+1)/6.0,(x2-x1)/6.0,1.0/6))
 
 # Asfalto visível: a trilha dos pneus gasta, óleo no meio da faixa e remendos.
-func asfalto():
+# Só um trecho por vez, para o motor descartar o que ficou para trás.
+func asfalto(de: int,ate: int):
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var ruido := FastNoiseLite.new()
@@ -79,7 +80,7 @@ func asfalto():
 	var colunas := 14
 	var pedra: bool = mapa.piso=="pedra"
 	var zona: Array = mapa.terra
-	for i in n+1:
+	for i in range(de,ate+1):
 		var terra := 0.0
 		if not zona.is_empty():
 			terra = smoothstep(zona[0]-4,zona[0]+4,i)*(1.0-smoothstep(zona[1]-4,zona[1]+4,i))
@@ -97,7 +98,7 @@ func asfalto():
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(x/6.0,-i/6.0))
 			st.add_vertex(ponto(i,x))
-	for i in n:
+	for i in ate-de:
 		for j in colunas:
 			var a := i*(colunas+1)+j
 			for k in [a+colunas+1,a+colunas+2,a+1,a+colunas+1,a+1,a]:
@@ -168,14 +169,20 @@ func agua():
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
 
+const TRECHO := 160
+
 func construir():
 	var via = Lote.new()
-	var muro = Lote.new()
 	var colisor = Lote.new()
-	var sombra = Lote.new()
-	var pintura = Lote.new()
+	var muro
+	var sombra
+	var pintura
 	via.solido = true
 	for i in n:
+		if i%TRECHO==0:
+			muro = Lote.new()
+			sombra = Lote.new()
+			pintura = Lote.new()
 		var piso := Color("656366")
 		faixa(via,i,-largura,largura,0,piso)
 		if i%10<4 and mapa.piso=="asfalto":
@@ -185,17 +192,18 @@ func construir():
 		if i in lombadas or i+1 in lombadas:
 			for j in range(-7,7,2):
 				faixa(pintura,i,j,j+1,0.025,Color("ffc320"))
+		if i%TRECHO==TRECHO-1 or i==n-1:
+			sombra.fechar(self,null).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			muro.fechar(self,Materiais.textura("reboco" if caiado() else "concreto",0.92,0.7),false)
+			pintura.fechar(self,Materiais.liso(0.6),false)
+			asfalto(i-i%TRECHO,i+1)
 	# A malha de colisão é a mesma de sempre; o que se vê é o asfalto detalhado.
 	via.fechar(self).visible = false
-	asfalto()
 	remendos()
 	agua()
 	# A barreira se vê de um jeito e bate de outro. A sombra sai de uma lâmina
 	# dentro do concreto, para a face visível não se sombrear com serrilhado.
 	colisor.fechar(self).visible = false
-	sombra.fechar(self,null).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	muro.fechar(self,Materiais.textura("reboco" if caiado() else "concreto",0.92,0.7),false)
-	pintura.fechar(self,Materiais.liso(0.6),false)
 
 # Perfil de barreira de rua: distância para fora da pista, altura e tom.
 const PERFIL := [[0.0,-0.1,0.66],[0.0,0.09,0.80],[0.08,0.30,0.98],[0.17,0.98,1.06],[0.22,1.13,1.0],[0.42,1.13,0.82],[0.47,0.19,0.82]]

@@ -54,11 +54,7 @@ func construir(circuito,sol):
 	}
 	var repetir := {"reboco":0.29,"concreto":0.25,"telhado":0.36,"tronco":0.5,"tijolo":0.9}
 	for bloco in range(0,p.n,50):
-		l = Lote.new()
-		for nome in superficies:
-			var lote := Lote.new()
-			lote.escala = repetir.get(nome,0.0)
-			set(nome,lote)
+		abrir_lotes(bloco,superficies,repetir)
 		for lado in [-1,1]:
 			casario(bloco,mini(bloco+50,p.n),lado)
 		for i in range(bloco+8,mini(bloco+50,p.n),17):
@@ -67,10 +63,7 @@ func construir(circuito,sol):
 		for i in range(bloco+4,mini(bloco+50,p.n),9):
 			if orla(i,-1):
 				coqueiro(i,-1,rng.randf_range(9.4,11.5))
-		l.fechar(self,mat).visibility_range_end = 178
-		for nome in superficies:
-			if get(nome).total>0:
-				get(nome).fechar(self,superficies[nome],nome in ["reboco","concreto","telhado","tijolo","folhas"]).visibility_range_end = 178
+		fechar_lotes(bloco,superficies,["reboco","concreto","telhado","tijolo","folhas"])
 	# Marcos que se vê de longe.
 	l = Lote.new()
 	for nome in superficies:
@@ -135,6 +128,8 @@ func sobrado(i: int,lado: int,w: float,recuo: float):
 	for x in [l,reboco,concreto,telhado,tijolo]:
 		x.origem = origem
 		x.desvio = Vector2(i*0.137,lado*0.31)
+	for x in [l,concreto]:
+		x.sem_fundo = true
 	var meio := w/2
 	var azulejado := rng.randf()<0.14
 	reboco.parede = h
@@ -189,6 +184,8 @@ func sobrado(i: int,lado: int,w: float,recuo: float):
 		var f: Vector3 = origem*Vector3(x,h,-6.0)
 		var c: Vector3 = origem*Vector3(x,h+1.45,-2.9)
 		reboco.quad(c,c,f,s,cor)
+	for x in [l,concreto]:
+		x.sem_fundo = false
 
 # Porta ou janela de folhas de madeira, com moldura e verga.
 func vao(base: Vector3,w: float,h: float,moldura: Color,folha_cor: Color,aberta: bool):
