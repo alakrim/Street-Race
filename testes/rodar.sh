@@ -11,3 +11,5 @@ validar --import
 for prova in mecanica usados pista frenagem ladeira arrancada interface corrida; do
   validar --fixed-fps 30 --script "testes/$prova.gd"
 done
+validar --fixed-fps 30 --script testes/mapas.gd
+validar --fixed-fps 30 --script testes/corrida.gd -- farol

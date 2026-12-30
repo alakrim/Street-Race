@@ -2,13 +2,17 @@ extends RefCounted
 
 # Superfícies do bairro. A cor do vértice tinge as texturas neutras.
 static func textura(nome: String,rugosidade := 0.9,relevo := 1.0) -> StandardMaterial3D:
+	return textura_de("res://mundo/texturas/"+nome,rugosidade,relevo)
+
+# Par de texturas "caminho_c.jpg" e "caminho_n.png".
+static func textura_de(caminho: String,rugosidade := 0.9,relevo := 1.0) -> StandardMaterial3D:
 	var m := liso(rugosidade)
-	m.albedo_texture = load("res://mundo/texturas/%s_c.jpg" % nome)
+	m.albedo_texture = load(caminho+"_c.jpg")
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	if relevo>0.0:
 		m.normal_enabled = true
 		m.normal_scale = relevo
-		m.normal_texture = load("res://mundo/texturas/%s_n.png" % nome)
+		m.normal_texture = load(caminho+"_n.png")
 	return m
 
 static func liso(rugosidade := 0.85) -> StandardMaterial3D:

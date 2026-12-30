@@ -1,6 +1,9 @@
 # Giro de Rua
 
-Protótipo de direção em português brasileiro. O VW Gol 1.6 Mi tem tração dianteira, câmbio de cinco marchas, massa de 985 kg e não tem ABS. Os parâmetros são estimativas de projeto. A pista fictícia de Vila Nova tem 798 m.
+Protótipo de direção em português brasileiro. O VW Gol 1.6 Mi tem tração dianteira, câmbio de cinco marchas, massa de 985 kg e não tem ABS. Os parâmetros são estimativas de projeto. Há dois mapas fictícios, escolhidos na pausa ou na oficina, cada um com o seu recorde:
+
+- **Vila Nova** (São Paulo), 798 m: comércio de bairro, viaduto, um trecho de terra e duas lombadas.
+- **Ladeira do Farol** (Pernambuco), 746 m: sítio histórico à beira-mar, casario colorido, paralelepípedo e ladeiras fortes.
 
 ![Largada na Vila Nova](docs/largada.png)
 
@@ -33,6 +36,7 @@ Use Godot 4.7.1 ou mais nova da série 4.7, Jolt, renderizador de compatibilidad
 godot --headless --import
 godot --headless --script testes/mecanica.gd
 godot --headless --fixed-fps 120 --script testes/pista.gd
+bash testes/rodar.sh
 godot
 ```
 
@@ -42,6 +46,8 @@ W acelera, S freia, A/D esterçam, C pisa na embreagem e espaço aciona o freio 
 
 - `mecanica/` contém o estado serializável, os parâmetros do carro, o balanço de torque, a térmica e a economia. Não depende de nós de cena.
 - `mundo/chassi.gd` liga a unidade de força ao controlador de rodas, suspensão e diferenciais. As zonas recebem o impulso do contato no referencial do carro.
+- `mundo/mapas.gd` descreve os mapas: traçado, morros, lombadas, poças, piso e cenário. `bairro.gd` monta a Vila Nova e `farol.gd`, a Ladeira do Farol, com as texturas de `ferramentas/farol.py`.
+- `mundo/perseguicao.gd` é a câmera de perseguição, `fumaca.gd` as nuvens e `rastros.gd` as marcas e faíscas.
 - `mundo/` gera geometria e agrupa superfícies por trecho. Os PNGs são distribuídos prontos. Os geradores opcionais em `ferramentas/` usam Python, Pillow, NumPy e SciPy.
 - `mundo/frota.gd` lista os carros, as medidas e as cores. `mundo/modelo.gd` monta a carroceria sobre a física. Cada carro tem uma superfície opaca (`carro.gdshader`), uma de vidro com frestas e letreiros (`carro_vidro.gdshader`), uma malha simples só para a sombra, uma roda repetida quatro vezes e uma folha de desenhos de 1024 × 1024.
 - `ferramentas/carros/` transforma os modelos originais nos GLB do jogo: acerta as medidas, separa as peças, reduz a malha e, no Gol, modela a traseira de duas portas. `leve.py` tira o que nunca aparece, grava a luz ambiente nos vértices e junta tudo em poucas superfícies. Os arquivos `det_*.py` guardam o que é próprio de cada carro. `rodas3.py` modela pneus, rodas e calotas do trio. `gol3.py` e `uno3.py` refazem as partes da lataria que os modelos de origem traziam erradas. `golf4.py` refaz o Golf de quatro portas brasileiro a partir de um de duas, com as linhas medidas em foto. `assa.py` fotografa o miolo das lanternas e dos faróis do modelo original para desenhar na lente. Gol, Fusca, Uno, Palio, Golf e Hilux são a referência de acabamento. Chevette, 147 e Kadett ainda estão no acabamento anterior. `ferramentas/retratos.gd` e `ferramentas/fotos.gd` refazem as imagens da interface e da documentação.
@@ -94,7 +100,9 @@ Execute `bash testes/rodar.sh` no Linux. Com tela e áudio, execute também `god
 
 Para Android, instale os modelos de exportação da mesma versão da Godot, configure o JDK e o SDK Android no editor e rode `mkdir -p build && godot --headless --export-release Android build/Giro.apk`. O preset ARM64 gera um pacote sem assinatura. Assine com o apksigner e valide com `apksigner verify` antes de instalar. Mantenha chaves de assinatura fora do repositório.
 
-A fonte Barlow Condensed usa [SIL OFL](interface/OFL.txt). Os WAVs são sintéticos, com vozes temporárias geradas por eSpeak NG. Os scripts de geração são opcionais. O jogo não usa serviços externos.
+A fonte Barlow Condensed usa [SIL OFL](interface/OFL.txt). Os WAVs são sintéticos. Os scripts de geração são opcionais. O jogo não usa serviços externos.
+
+As falas de cada mapa foram geradas fora do aparelho por `ferramentas/vozes.py`, com vozes neurais prontas e sem clonar ninguém: [Piper](https://huggingface.co/rhasspy/piper-voices) pt_BR `faber`, `cadu` e `jeff` (dados CC0; `faber` parte de um modelo base treinado no Hi-Fi TTS), `edresson` ([TTS-Portuguese Corpus](https://github.com/Edresson/TTS-Portuguese-Corpus), CC BY 4.0) e a voz `pf_dora` do [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). O sotaque do Recife vem de regras sobre os fonemas. A conferência usou o [faster-whisper](https://huggingface.co/Systran/faster-whisper-small).
 
 ## Validação em aparelho
 

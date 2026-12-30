@@ -1,6 +1,7 @@
 extends Control
 const FONTE = preload("res://interface/Giro.ttf")
 const OF = preload("res://mecanica/oficina.gd")
+const Mapas = preload("res://mundo/mapas.gd")
 const LIMA = Color("dcff42")
 const TINTA = Color("11161e")
 const VIDRO = Color("0d141ed9")
@@ -22,9 +23,8 @@ const DESCRICOES := [
 	"Arraste a alavanca pelo H para trocar de marcha. A embreagem é automática e o motor não morre. Freios com ABS.",
 	"Segure um botão de volume para pisar na embreagem e solte para acoplar. O motor pode morrer e a marcha pode arranhar.",
 ]
-const LADO = [preload("res://interface/gol_lado.png"),preload("res://interface/gol_turbo_lado.png")]
-const PARALAMA = [preload("res://interface/gol_paralama.png"),preload("res://interface/gol_turbo_paralama.png")]
-const TOPO = preload("res://interface/gol_topo.png")
+# Desenhos dos menus: só ficam na memória de vídeo enquanto um menu os usa.
+var artes := {}
 var jogo
 var m
 var c
@@ -50,6 +50,9 @@ var restante := 0.0
 var w := 1280.0
 var h := 720.0
 var mapa := PackedVector2Array()
+# O mesmo traçado com um ponto a cada seis metros, que é o que se desenha.
+var traco := PackedVector2Array()
+const PASSO := 6
 var corpo := FontVariation.new()
 var caixas := {}
 var usados
@@ -69,7 +72,9 @@ func iniciar(alvo):
 	var centro := limites.get_center()
 	for pt in jogo.pista.pontos:
 		mapa.append((Vector2(-pt.z,pt.x)-centro)*minf(149.0/limites.size.x,109.0/limites.size.y)+Vector2(119,96))
-	mapa.append(mapa[0])
+	for i in range(0,mapa.size(),PASSO):
+		traco.append(mapa[i])
+	traco.append(mapa[0])
 	calibrar()
 	aplicar_volume()
 	alavanca = posicao(m.marcha)
@@ -159,6 +164,8 @@ func abrir(destino: String):
 	for id in p:
 		p[id] = 0.0
 	tela = destino
+	if tela=="pista":
+		artes.clear()
 	restante = 0.0
 	get_tree().paused = tela!="pista"
 	if tela=="usados":
@@ -295,6 +302,7 @@ func acao(id: String):
 				jogo.reiniciar()
 				abrir("pista")
 		"continuar": abrir("pista")
+		"mapas": abrir("mapas")
 		"camera": jogo.vista = (jogo.vista+1)%3
 		"mao": c.mao = not c.mao
 		"re":
@@ -353,7 +361,15 @@ func acao(id: String):
 			else:
 				mensagem("Confira o saldo e o espaço no tanque")
 		_:
-			if id.begins_with("reparo"):
+			if id.begins_with("mapa_"):
+				var qual := id.substr(5)
+				if qual==jogo.pista.id:
+					abrir("pista")
+				else:
+					m.s.mapa = qual
+					jogo.reiniciar()
+					abrir("pista")
+			elif id.begins_with("reparo"):
 				var chave: String = m.s.falhas.keys()[selecao]
 				if OF.reparar(m.s,chave,int(id.right(1))):
 					for i in 4: areas.erase("reparo"+str(i))
@@ -572,10 +588,12 @@ func _draw():
 # e o direito acelera e troca; com setas, os pedais ficam à direita.
 func pista_hud():
 	caixa(Rect2(24,22,188,148),VIDRO,18)
-	draw_polyline(mapa,Color("525b68"),8,true)
-	draw_polyline(mapa,CINZA,3,true)
+	draw_polyline(traco,Color("525b68"),8,true)
+	draw_polyline(traco,CINZA,3,true)
 	if jogo.pos>1:
-		draw_polyline(mapa.slice(0,jogo.pos+1),LIMA,4,true)
+		var feito := traco.slice(0,jogo.pos/PASSO+1)
+		feito.append(mapa[jogo.pos])
+		draw_polyline(feito,LIMA,4,true)
 	for i in jogo.pista.lombadas:
 		draw_circle(mapa[i],3.5,Color("ff993a"))
 	for rival in jogo.rivais:
@@ -583,7 +601,7 @@ func pista_hud():
 	draw_circle(mapa[jogo.pos],10,TINTA)
 	draw_circle(mapa[jogo.pos],7,LIMA)
 	caixa(Rect2(220,22,172,99),VIDRO,14)
-	txt("VILA NOVA",239,45,24,LIMA)
+	txt(jogo.pista.mapa.curto,239,45,24,LIMA)
 	txt("TREINO" if jogo.treino else "V%d/2"%jogo.volta,358,45,17,BRANCO,true)
 	txt("LADEIRA" if jogo.treino else jogo.relogio(),238,84,38)
 	caixa(Rect2(220,128,105,42),VIDRO,12)
@@ -659,11 +677,15 @@ func menu():
 	if tela=="nivel":
 		escolha(x,y)
 		return
+	if tela=="mapas":
+		mapas(x,y)
+		return
 	if tela=="pausa":
 		caixa(Rect2(x-371,y-318,742,636),TINTA,28)
-		txt("VILA NOVA    /    "+m.ficha.modelo.to_upper(),x-328,y-280,24,LIMA)
+		txt(jogo.pista.mapa.curto+"    /    "+m.ficha.modelo.to_upper(),x-328,y-280,24,LIMA)
+		botao("mapas","TROCAR MAPA",Rect2(x+118,y-297,210,46),false,21)
 		txt("Pausa",x-328,y-226,56)
-		txt("MELHOR   "+jogo.tempo_formatado(s.melhor),x+118,y-225,22,CINZA)
+		txt("MELHOR   "+recorde(jogo.pista.id),x+118,y-225,22,CINZA)
 		for i in 3:
 			botao("nivel%d"%i,m.NIVEIS[i],Rect2(x-328+i*223,y-176,211,62),s.nivel==i,23)
 		botao("som","Som ligado" if s.som else "Som desligado",Rect2(x-328,y-104,319,62),s.som,24)
@@ -704,10 +726,38 @@ func escolha(x: float,y: float):
 		draw_multiline_string(corpo,Vector2(r.position.x+24,r.position.y+120),DESCRICOES[i],HORIZONTAL_ALIGNMENT_LEFT,262,20,-1,CINZA)
 	txt("Dá para mudar a qualquer momento na pausa.",x,y+238,20,CINZA,true,corpo)
 
+func recorde(id: String) -> String:
+	return jogo.tempo_formatado(m.s.recordes[id]) if m.s.recordes.has(id) else "--:--.--"
+
+# Escolha do mapa: trocar recarrega a cena, só com os arquivos do escolhido.
+func mapas(x: float,y: float):
+	caixa(Rect2(x-531,y-292,1062,584),TINTA,26)
+	txt("GIRO DE RUA",x-490,y-252,23,LIMA)
+	txt("Onde você quer correr?",x-490,y-198,50)
+	var ids: Array = Mapas.MAPAS.keys()
+	for i in ids.size():
+		var dados: Dictionary = Mapas.MAPAS[ids[i]]
+		var r := Rect2(x-490+i*500,y-138,480,330)
+		var atual: bool = ids[i]==jogo.pista.id
+		areas["mapa_"+ids[i]] = r
+		caixa(r,Color("19232e"),18,LIMA if atual else LINHA)
+		txt(dados.regiao.to_upper()+("   •   ATUAL" if atual else ""),r.position.x+24,r.position.y+34,17,LIMA)
+		txt(dados.nome.to_upper(),r.position.x+24,r.position.y+82,36)
+		draw_multiline_string(corpo,Vector2(r.position.x+24,r.position.y+138),dados.resumo,HORIZONTAL_ALIGNMENT_LEFT,430,20,-1,CINZA)
+		txt("MELHOR   "+recorde(ids[i]),r.position.x+24,r.position.y+294,24,AZUL)
+	botao("continuar","VOLTAR",Rect2(x-490,y+214,240,56),false,24)
+	if jogo.iniciou and jogo.resultado=="":
+		txt("Trocar de mapa abandona a corrida em andamento.",x+60,y+242,19,CINZA,false,corpo)
+
+func arte(nome: String) -> Texture2D:
+	if not artes.has(nome):
+		artes[nome] = load("res://interface/%s.png"%nome)
+	return artes[nome]
+
 func oficina(x: float,y: float):
 	var s: Dictionary = m.s
 	caixa(Rect2(x-36,y-29,1134,638),TINTA,26)
-	txt("OFICINA   /   VILA NOVA",x,y+10,23,LIMA)
+	txt("OFICINA   /   "+jogo.pista.mapa.curto,x,y+10,23,LIMA)
 	txt(jogo.resultado if jogo.resultado!="" else "Diagnóstico",x,y+64,46)
 	botao("usados","USADOS",Rect2(x+681,y+27,155,54))
 	txt("R$ %d"%s.saldo,x+887,y+51,38,LIMA)
@@ -754,11 +804,12 @@ func oficina(x: float,y: float):
 			txt("R$ %d"%valor,xx+90,y+451,26,LIMA if valor<=s.saldo else VERMELHO,true)
 	botao("abastecer","+10 L   •   R$ 60",Rect2(x,y+504,265,68),false,24)
 	botao("continuar","RETOMAR" if jogo.resultado=="" else "VER PISTA",Rect2(x+307,y+504,275,68),false,22)
-	botao("voltar","NOVA CORRIDA",Rect2(x+598,y+504,462,68),true,26)
+	botao("mapas","MAPAS",Rect2(x+598,y+504,150,68),false,22)
+	botao("voltar","NOVA CORRIDA",Rect2(x+764,y+504,296,68),true,26)
 
 func diagrama(a: Vector2,parte: Array):
 	caixa(Rect2(a.x-138,a.y-145,265,312),Color("19232e"),18)
-	draw_texture_rect(TOPO,Rect2(a.x-64,a.y-133,128,256),false,Color(1,1,1,0.92))
+	draw_texture_rect(arte("gol_topo"),Rect2(a.x-64,a.y-133,128,256),false,Color(1,1,1,0.92))
 	txt(m.ficha.modelo,a.x,a.y+136,20,CINZA,true)
 	if not parte.is_empty():
 		var pt := a+Vector2((parte[5]-0.5)*108,(parte[6]-0.5)*226-5)
@@ -770,7 +821,7 @@ func mercado(x: float,y: float):
 	var u = usados
 	var s: Dictionary = u.oferta.s
 	caixa(Rect2(x-36,y-29,1134,638),TINTA,26)
-	txt("CLASSIFICADOS   /   VILA NOVA",x,y+11,23,LIMA)
+	txt("CLASSIFICADOS   /   "+jogo.pista.mapa.curto,x,y+11,23,LIMA)
 	txt(u.oferta.ficha.modelo,x,y+65,52)
 	txt("%d km    •    Manual    •    2 portas"%s.km,x,y+118,20,CINZA,false,corpo)
 	txt("TEMPO DE INSPEÇÃO",x+725,y+52,21,CINZA)
@@ -779,13 +830,13 @@ func mercado(x: float,y: float):
 	caixa(Rect2(x,y+155,620,242),Color("202b39"),16)
 	# Retrato lateral, para-lama repintado e pluma do escapamento.
 	var a := Vector2(x+50,y+352)
-	var retrato: Texture2D = LADO[1 if s.turbo else 0]
+	var retrato := arte("gol_turbo_lado" if s.turbo else "gol_lado")
 	var k_foto := 500.0/1024
 	var canto := a+Vector2(0,-362*k_foto)
 	draw_line(a+Vector2(-20,0),a+Vector2(530,0),LINHA,2)
 	draw_texture_rect(retrato,Rect2(canto,Vector2(1024,384)*k_foto),false)
 	if u.atual=="lataria" and not s.historico.pintura.is_empty():
-		var remendo: Texture2D = PARALAMA[1 if s.turbo else 0]
+		var remendo := arte("gol_turbo_paralama" if s.turbo else "gol_paralama")
 		draw_texture_rect(remendo,Rect2(canto+Vector2(222,130)*k_foto,remendo.get_size()*k_foto),false)
 		draw_line(canto+Vector2(316,160)*k_foto,canto+Vector2(321,300)*k_foto,TINTA,3)
 	if u.giro>0 and s.historico.fumaca!="limpa":

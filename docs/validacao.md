@@ -13,6 +13,10 @@ Ambiente de desenvolvimento com Godot 4.7.1, Jolt, física a 120 Hz e renderiza�
 | Corrida com dois adversários | Duas voltas em 1min51s90, segundo lugar, R$ 900 e abertura da oficina |
 | Classificados | 20 ofertas simuladas, com perda financeira e defeitos herdados verificados |
 | Interface | 17 verificações sem tela, incluindo escolha de nível, ré, arrasto pelo H, toque sem arrasto, arranhado e botões de volume, e uma adicional de áudio com renderização e saída de áudio virtual |
+| Mapas | Recorde antigo migrado para a Vila Nova, mapa e recorde gravados e lidos, os dois mapas montados e escolhidos pela tela |
+| Corrida na Ladeira do Farol | Duas voltas em 1min55s45, segundo lugar, sem falhas |
+| Batidas na barreira | Em 35 batidas (`ferramentas/durabilidade.gd`), 15 não quebram nada, contra 11 antes |
+| Falas | 36 falas transcritas pelo faster-whisper; o sotaque não foi avaliado por ouvido |
 | Android | Exportação ARM64, assinatura de teste v2 e v3 válida, manifesto com permissão de vibração, 28 WAVs importados e duas fichas JSON |
 
 A cena e os scripts compilados, extraídos do APK, também abriram na Godot para Linux em 1600 × 720. A validação móvel ainda exige instalação no aparelho, medição térmica e de tempo por quadro, confirmação da sensibilidade do volante com 40° de inclinação, teste dos botões de volume em aparelhos de fabricantes diferentes e teste das pulsações no motor de vibração físico.
@@ -30,9 +34,11 @@ A tabela usa Chevette e Kadett como rivais. Com o Uno e o Fusca, os dois rivais 
 
 O tempo de quadro em aparelho ainda não foi medido.
 
+Depois da 0.3.2, com a câmera mais próxima e os cortes de geometria, a análise em três pontos da Vila Nova passou de 234 para 190 mil triângulos por quadro, com as mesmas chamadas de desenho (cerca de 171), e a memória de textura de 62 para 57 MB.
+
 ## Escopo
 
-- Há dois conjuntos mecânicos, os dois no Gol. As carrocerias dos rivais usam a mecânica do Gol. Ambos têm injeção eletrônica. A inspeção de usados é esquemática e o vendedor usa falas provisórias. A partida a frio de motor carburado fica para outra versão.
+- Há dois conjuntos mecânicos, os dois no Gol. As carrocerias dos rivais usam a mecânica do Gol. Ambos têm injeção eletrônica. A inspeção de usados é esquemática e o vendedor tem duas falas por mapa. A partida a frio de motor carburado fica para outra versão.
 - O traçado e a cidade são procedurais, com texturas fotográficas. O céu e os reflexos vêm de uma panorâmica HDR. Há poças localizadas, sem ciclo de chuva, tráfego civil ou uma simulação de pedestres. A reação de pedestre vem de uma posição na calçada.
 - Impactos rígidos e raspadas alimentam falhas mecânicas. A carroceria não deforma nem solta peças. As falhas usam modelos simplificados, sem dados de bancada de motores reais.
-- Os sons de motor misturam amostras sintéticas. As falas são temporárias. O diagnóstico cobre as peças implementadas. Não há catálogo completo de manutenção.
+- Os sons de motor misturam amostras sintéticas. As falas são de vozes sintéticas. O diagnóstico cobre as peças implementadas. Não há catálogo completo de manutenção.

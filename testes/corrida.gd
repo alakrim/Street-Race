@@ -6,6 +6,9 @@ var t := 0
 func _initialize():
 	j = load("res://pista.tscn").instantiate()
 	j.teste = true
+	# "-- farol" corre no outro mapa.
+	for a in OS.get_cmdline_user_args():
+		j.sim.s.mapa = a
 	root.add_child(j)
 
 func _physics_process(_dt):
@@ -28,7 +31,7 @@ func _physics_process(_dt):
 		print("%d s  %d m  %.1f km/h  rivais %d e %d  falhas "%[t/120,j.metros,c.speed*3.6,j.rivais[0].metros,j.rivais[1].metros],j.sim.s.falhas)
 	if j.resultado!="":
 		print(j.resultado)
-		quit(0 if j.hud.tela=="oficina" and j.sim.s.saldo>3200 and j.rivais[0].metros>1200 and j.rivais[1].metros>1200 else 1)
-	elif t>120*180:
+		quit(0 if j.sim.s.recordes.keys()==[j.pista.id] and j.hud.tela=="oficina" and j.sim.s.saldo>3200 and j.rivais[0].metros>1200 and j.rivais[1].metros>1200 else 1)
+	elif t>120*200:
 		quit(1)
 	return false

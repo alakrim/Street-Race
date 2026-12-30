@@ -91,6 +91,15 @@ func _init():
 	m = Sim.new()
 	m.marcha = 3
 	verifica(not m.engatar(1,100,0,true) and m.marcha==3 and m.eventos.has("recusada") and not m.s.falhas.has("sincrono"),"Assistência recusa redução que estoura o motor")
+	m = Sim.new()
+	m.impacto("direita",4.7)
+	m.impacto("direita",4.7)
+	verifica(not m.s.falhas.has("barra"),"Dois encostões não quebram a direção")
+	m = Sim.new()
+	m.impacto("direita",6.3)
+	var inteira: bool = not m.s.falhas.has("barra")
+	m.impacto("direita",9)
+	verifica(inteira and m.s.falhas.has("barra"),"Batida forte ainda quebra a direção")
 	var arq := "user://teste_antiga.json"
 	var antiga: Dictionary = Sim.new().s.duplicate(true)
 	antiga.erase("nivel")

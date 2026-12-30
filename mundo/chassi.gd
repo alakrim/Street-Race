@@ -4,6 +4,9 @@ var motor
 var comandos
 var batida_em := 0.0
 var atrito := 1.0
+# Passos de física em que a lataria ainda está raspando numa parede.
+var raspando := 0
+var ponto_raspado := Vector3.ZERO
 
 func montar(sim):
 	motor = sim
@@ -61,6 +64,13 @@ func _ready():
 
 func _integrate_forces(state: PhysicsDirectBodyState3D):
 	super(state)
+	raspando = maxi(0,raspando-1)
+	if speed>5.0:
+		for i in state.get_contact_count():
+			if absf(state.get_contact_local_normal(i).y)<0.5:
+				raspando = 8
+				ponto_raspado = state.get_contact_collider_position(i)
+				break
 	if delta_time < batida_em:
 		return
 	var maior := 0.0

@@ -6,6 +6,8 @@ var origem := Transform3D.IDENTITY
 var colisao := PackedVector3Array()
 var solido := false
 var total := 0
+# Caixas encostadas numa fachada não precisam da face de trás.
+var sem_fundo := false
 # Repetições de textura por metro. Zero mantém a textura esticada na face.
 var escala := 0.0
 var desvio := Vector2.ZERO
@@ -21,6 +23,9 @@ func quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3,cor: Color,uv := Rect2(0,0
 	st.set_color(cor)
 	if escala>0.0:
 		uv = Rect2(desvio,Vector2(a.distance_to(b),a.distance_to(d))*escala)
+	# Triângulo (empena): a largura nula esticaria a textura em riscos.
+	var plano := escala>0.0 and a.distance_squared_to(b)<0.0001
+	var eixo := (c-d).normalized()
 	var inicio := uv.position
 	var fim := uv.end
 	for i in [0,1,2,0,2,3]:
@@ -38,6 +43,8 @@ func quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3,cor: Color,uv := Rect2(0,0
 			3:
 				p = d
 				st.set_uv(Vector2(inicio.x,fim.y))
+		if plano:
+			st.set_uv(desvio+Vector2((p-d).dot(eixo),a.y-p.y)*escala)
 		if parede>0.0:
 			st.set_uv2(Vector2((a.distance_to(p) if i==1 or i==2 else 0.0)*0.11+desvio.x,1.0-clampf((p.y-origem.origin.y)/parede,0,1)))
 		st.add_vertex(p)
@@ -51,7 +58,8 @@ func caixa(p: Vector3,t: Vector3,cor: Color,rot := Basis.IDENTITY):
 	var y := origem.basis * rot.y * t.y*0.5
 	var z := origem.basis * rot.z * t.z*0.5
 	quad(v-x+y+z,v+x+y+z,v+x-y+z,v-x-y+z,cor)
-	quad(v+x+y-z,v-x+y-z,v-x-y-z,v+x-y-z,cor)
+	if not (sem_fundo and rot==Basis.IDENTITY):
+		quad(v+x+y-z,v-x+y-z,v-x-y-z,v+x-y-z,cor)
 	quad(v+x+y+z,v+x+y-z,v+x-y-z,v+x-y+z,cor)
 	quad(v-x+y-z,v-x+y+z,v-x-y+z,v-x-y-z,cor)
 	quad(v-x+y-z,v+x+y-z,v+x+y+z,v-x+y+z,cor)
