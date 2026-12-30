@@ -1,6 +1,6 @@
 extends SceneTree
-# Atualiza docs/largada.png, docs/cabine.png e docs/frota.png. Precisa de tela:
-# godot --script ferramentas/fotos.gd
+# Atualiza docs/largada.png, farol.png, cabine.png, frota.png e carros.png.
+# Precisa de tela: godot --script ferramentas/fotos.gd
 const Modelo = preload("res://mundo/modelo.gd")
 const Frota = preload("res://mundo/frota.gd")
 
@@ -25,20 +25,41 @@ func _initialize():
 	j.carro.visible = false
 	for r in j.rivais:
 		r.visible = false
-	var fila := [["fusca",0],["chevette",1],["spazio",0],["kadett",0],["uno",0],["gol",-1],["gol_turbo",-1]]
+	# Os seis carros da garagem, do mais antigo ao mais novo.
+	var fila := ["fusca","uno","gol","golf","palio","hilux"]
 	for k in fila.size():
-		var id: String = fila[k][0]
-		var cor: Array = Frota.CORES[id][fila[k][1]] if Frota.CORES.has(id) else (["7d1118",0.0] if id=="gol" else ["8d9397",0.7])
+		var id: String = fila[k]
 		var m = Modelo.new()
 		j.add_child(m)
-		m.montar(null,id,Color(cor[0]),cor[1])
-		m.global_transform = Transform3D(j.pista.base(270)*Basis(Vector3.UP,PI-0.62),j.pista.ponto(270,-5.6+k*1.92,0.0)+j.pista.base(270).z*absf(k-3)*0.35)
-	j.camera.fov = 38
+		m.montar(null,id,Color(Frota.COR[id][0]),Frota.COR[id][1])
+		m.global_transform = Transform3D(j.pista.base(270)*Basis(Vector3.UP,PI-0.62),j.pista.ponto(270,-5.3+k*2.12,0.0)+j.pista.base(270).z*absf(k-2.5)*0.35)
+	j.camera.fov = 30
 	j.camera.position = j.pista.ponto(270,0,2.5)+j.pista.base(270).z*13.5
-	j.camera.look_at(j.pista.ponto(270,0.1,0.75))
+	j.camera.look_at(j.pista.ponto(270,-0.25,0.75))
 	for i in 4:
 		await process_frame
 	salvar("frota")
+	j.queue_free()
+	await process_frame
+	j = load("res://pista.gd").new()
+	j.teste = true
+	j.sim.s.mapa = "farol"
+	j.sim.s.carro = "hilux"
+	j.sim.configurar()
+	root.add_child(j)
+	for i in 40:
+		await physics_frame
+	j.pos = 60
+	j.carro.reposicionar(j.pista,60,-1.0)
+	for k in 2:
+		j.rivais[k].reposicionar(j.pista,68+k*8,2.2-k*4)
+	for i in 40:
+		await physics_frame
+	salvar("farol")
+	j.hud.abrir("carros")
+	for i in 4:
+		await process_frame
+	salvar("carros")
 	quit()
 
 func salvar(nome: String):

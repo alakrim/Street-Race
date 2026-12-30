@@ -69,7 +69,7 @@ func _process(_dt):
 		var k := (0 if r.position.z<0 else 2)+(0 if r.position.x<0 else 1)
 		var alvo: Node3D = rodas[k]
 		alvo.basis = t.basis
-		alvo.position.y = t.origin.y+dados.raio-0.292
+		alvo.position.y = t.origin.y+dados.raio-chassi.motor.ficha.raio_m
 
 	if volante != null:
 		var giro := Basis(Frota.COLUNA.normalized(),-chassi.true_steering_amount*2.6)

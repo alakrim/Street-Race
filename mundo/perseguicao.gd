@@ -32,10 +32,13 @@ func atualizar(camera: Camera3D,jogo,dt: float):
 	var lado := rumo.cross(Vector3.UP).normalized()
 	# Parado, um passo para o lado mostra o flanco do carro.
 	var afastamento := clampf(0.85-carro.speed*0.085,0,0.85)
-	var d := distancia+recuo*0.55
-	var pos: Vector3 = carro.position-rumo*d+Vector3.UP*(altura-subida*d)+lado*afastamento
+	# Carro maior, câmera mais longe e mais alta: a proporção na tela é a mesma.
+	var porte: Dictionary = jogo.visual.dados
+	var alto: float = altura+(porte.altura-1.415)*0.9
+	var d: float = distancia+recuo*0.55+(porte.comprimento-3.883)*0.5+(porte.altura-1.415)*1.2
+	var pos: Vector3 = carro.position-rumo*d+Vector3.UP*(alto-subida*d)+lado*afastamento
 	camera.position = desviar(pos,jogo)
-	var alvo: Vector3 = carro.position+rumo*(mira*(1-apertado*0.75))+Vector3.UP*(mira_altura+subida*mira)-lado*afastamento*0.3
+	var alvo: Vector3 = carro.position+rumo*(mira*(1-apertado*0.75))+Vector3.UP*(mira_altura+(porte.altura-1.415)*0.6+subida*mira)-lado*afastamento*0.3
 	camera.fov = lerpf(camera.fov,lente+recuo*8.0,1.0 if salto else 1-exp(-3*dt))
 	camera.look_at(alvo)
 

@@ -11,5 +11,10 @@ validar --import
 for prova in mecanica usados pista frenagem ladeira arrancada interface corrida; do
   validar --fixed-fps 30 --script "testes/$prova.gd"
 done
-validar --fixed-fps 30 --script testes/mapas.gd
+for prova in mapas garagem frota; do
+  validar --fixed-fps 30 --script "testes/$prova.gd"
+done
 validar --fixed-fps 30 --script testes/corrida.gd -- farol
+for carro in fusca uno palio golf hilux; do
+  validar --fixed-fps 30 --script testes/corrida.gd -- "$carro"
+done

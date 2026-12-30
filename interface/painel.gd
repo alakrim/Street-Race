@@ -2,6 +2,8 @@ extends Control
 const FONTE = preload("res://interface/Giro.ttf")
 const OF = preload("res://mecanica/oficina.gd")
 const Mapas = preload("res://mundo/mapas.gd")
+const Frota = preload("res://mundo/frota.gd")
+const Garagem = preload("res://mecanica/garagem.gd")
 const LIMA = Color("dcff42")
 const TINTA = Color("11161e")
 const VIDRO = Color("0d141ed9")
@@ -251,9 +253,9 @@ func sugestao() -> int:
 		return -2
 	if m.marcha==0 and jogo.carro.speed<1:
 		return 1
-	if m.marcha>0 and m.marcha<5 and m.rpm>m.ficha.corte-900:
+	if m.marcha>0 and m.marcha<m.ficha.marchas.size()-1 and m.rpm>m.ficha.corte*0.86:
 		return m.marcha+1
-	if m.marcha>1 and m.rpm<1500 and jogo.carro.speed>3:
+	if m.marcha>1 and m.rpm<m.ficha.troca_giro[1]*0.87 and jogo.carro.speed>3:
 		return m.marcha-1
 	return -2
 
@@ -303,6 +305,7 @@ func acao(id: String):
 				abrir("pista")
 		"continuar": abrir("pista")
 		"mapas": abrir("mapas")
+		"carros": abrir("carros")
 		"camera": jogo.vista = (jogo.vista+1)%3
 		"mao": c.mao = not c.mao
 		"re":
@@ -318,9 +321,11 @@ func acao(id: String):
 		"escolha0","escolha1","escolha2":
 			var n := int(id.right(1))
 			if definir_nivel(n):
+				# Na primeira vez, depois do jeito de dirigir vem o carro.
+				var estreia: bool = m.s.novato
 				m.s.novato = false
 				jogo.salvar()
-				abrir("pista")
+				abrir("carros" if estreia else "pista")
 				mensagem(dica_nivel(),4.0)
 		"embreagem":
 			if m.auxilio()<2:
@@ -350,7 +355,7 @@ func acao(id: String):
 			calibrar()
 			mensagem("Centro ajustado" if sensor else "Use as setas na tela")
 		"ar": m.aquecedor = not m.aquecedor
-		"ouvir": jogo.som.efeito(OF.PECAS[m.s.falhas.keys()[selecao]][4])
+		"ouvir": jogo.som.efeito(OF.peca(m.s.falhas.keys()[selecao],m.s.carro)[4])
 		"anterior": selecao = posmod(selecao-1,m.s.falhas.size())
 		"proximo": selecao = posmod(selecao+1,m.s.falhas.size())
 		"abastecer":
@@ -369,13 +374,17 @@ func acao(id: String):
 					m.s.mapa = qual
 					jogo.reiniciar()
 					abrir("pista")
+			elif id.begins_with("carro_"):
+				if Garagem.trocar(m.s,id.substr(6)):
+					jogo.reiniciar()
+				abrir("pista")
 			elif id.begins_with("reparo"):
 				var chave: String = m.s.falhas.keys()[selecao]
 				if OF.reparar(m.s,chave,int(id.right(1))):
 					for i in 4: areas.erase("reparo"+str(i))
 					selecao = 0
 					jogo.salvar()
-					mensagem("Serviço concluído   •   "+OF.PECAS[chave][0])
+					mensagem("Serviço concluído   •   "+OF.peca(chave,m.s.carro)[0])
 				else:
 					mensagem("Saldo insuficiente")
 	queue_redraw()
@@ -522,11 +531,13 @@ func cambio(centro: Vector2):
 	caixa(r,VIDRO,24)
 	draw_line(centro-Vector2(SX,0),centro+Vector2(SX,0),CINZA,6,true)
 	for j in [-1,0,1]:
-		draw_line(centro+Vector2(j*SX,-SY),centro+Vector2(j*SX,SY),CINZA,6,true)
+		var existe: bool = ENGATES[j+1]<m.ficha.marchas.size()
+		draw_line(centro+Vector2(j*SX,-SY if existe else 0.0),centro+Vector2(j*SX,SY),CINZA,6,true)
 	var dica := sugestao()
 	var pisca := 0.5+0.5*sin(Time.get_ticks_msec()*0.012)
 	for k in 6:
 		var marcha: int = ENGATES[k]
+		if marcha>=m.ficha.marchas.size(): continue
 		var a := centro+Vector2((k%3-1)*SX,(-1 if k<3 else 1)*SY)
 		var ativa: bool = m.marcha==marcha
 		draw_circle(a,22,LIMA if ativa else TINTA)
@@ -557,7 +568,7 @@ func instrumentos(x: float,y: float):
 	txt("km/h",x+76,y+30,18,CINZA)
 	var luzes := []
 	if m.s.oleo<0.7 or m.s.falhas.has("carter"): luzes.append("ÓLEO")
-	if m.s.temp>105 or m.s.agua<0.86: luzes.append("ÁGUA  %d °C"%m.s.temp if m.s.temp>105 else "ÁGUA")
+	if m.s.temp>105 or m.s.agua<0.86: luzes.append(("ÓLEO  %d °C" if m.ficha.motor_atras else "ÁGUA  %d °C")%m.s.temp if m.s.temp>105 else ("MOTOR" if m.ficha.motor_atras else "ÁGUA"))
 	if m.s.temp_freio>260 or m.travou: luzes.append("FREIO")
 	if m.s.carga<0.16 or not m.ligado: luzes.append("BATERIA")
 	if m.s.temp_disco>175: luzes.append("EMBREAGEM")
@@ -660,7 +671,7 @@ func pista_hud():
 	var base := Vector2(w*0.5,h-14)
 	draw_line(base-Vector2(85,0),base+Vector2(85,0),VIDRO,6,true)
 	draw_circle(base+Vector2(m.direcao*84,0),6,LIMA)
-	if m.s.turbo:
+	if m.ficha.pressao_bar>0:
 		caixa(Rect2(24,181,188,42),VIDRO,10)
 		txt("TURBO   %.2f bar"%m.pressao,118,201,22,AZUL,true)
 	if m.s.temp>98 or m.aquecedor:
@@ -680,12 +691,16 @@ func menu():
 	if tela=="mapas":
 		mapas(x,y)
 		return
+	if tela=="carros":
+		carros(x,y)
+		return
 	if tela=="pausa":
 		caixa(Rect2(x-371,y-318,742,636),TINTA,28)
 		txt(jogo.pista.mapa.curto+"    /    "+m.ficha.modelo.to_upper(),x-328,y-280,24,LIMA)
 		botao("mapas","TROCAR MAPA",Rect2(x+118,y-297,210,46),false,21)
 		txt("Pausa",x-328,y-226,56)
-		txt("MELHOR   "+recorde(jogo.pista.id),x+118,y-225,22,CINZA)
+		botao("carros","TROCAR CARRO",Rect2(x+118,y-243,210,46),false,21)
+		txt("MELHOR   "+recorde(jogo.pista.id),x-120,y-216,22,CINZA)
 		for i in 3:
 			botao("nivel%d"%i,m.NIVEIS[i],Rect2(x-328+i*223,y-176,211,62),s.nivel==i,23)
 		botao("som","Som ligado" if s.som else "Som desligado",Rect2(x-328,y-104,319,62),s.som,24)
@@ -749,6 +764,38 @@ func mapas(x: float,y: float):
 	if jogo.iniciou and jogo.resultado=="":
 		txt("Trocar de mapa abandona a corrida em andamento.",x+60,y+242,19,CINZA,false,corpo)
 
+# Escolha do carro, por faixa. Os retratos estão todos na mesma escala.
+func carros(x: float,y: float):
+	caixa(Rect2(x-531,y-318,1062,636),TINTA,26)
+	txt("GIRO DE RUA",x-490,y-284,21,LIMA)
+	txt("Com qual carro?",x-490,y-240,44)
+	for f in Frota.GARAGEM.size():
+		var topo := y-204+f*232
+		txt(Frota.FAIXAS[f].to_upper(),x-490,topo+10,18,LIMA)
+		for i in Frota.GARAGEM[f].size():
+			var id: String = Frota.GARAGEM[f][i]
+			var na: String = Garagem.na_vaga(m.s,id)
+			var ficha: Dictionary = fichas_do(na)
+			var r := Rect2(x-490+i*331,topo+26,318,192)
+			var atual: bool = na==m.s.carro
+			areas["carro_"+id] = r
+			caixa(r,Color("19232e"),16,LIMA if atual else LINHA)
+			draw_texture_rect(arte("carros/"+na),Rect2(r.position.x+9,r.position.y+4,300,112.5),false)
+			txt(ficha.modelo,r.position.x+16,r.position.y+128,23)
+			if atual: txt("ATUAL",r.end.x-14-FONTE.get_string_size("ATUAL",HORIZONTAL_ALIGNMENT_LEFT,-1,16).x,r.position.y+22,16,LIMA)
+			txt("%d     %d cv     %d kg     tração %s"%[Frota.CARROS[na].ano,ficha.cv,ficha.massa_kg,ficha.tracao],r.position.x+16,r.position.y+152,16,AZUL)
+			txt(ficha.resumo,r.position.x+16,r.position.y+175,14,CINZA,false,corpo)
+	txt("MODERNOS",x-490,y+279,18,CINZA)
+	txt("Em breve",x-385,y+279,18,CINZA,false,corpo)
+	botao("continuar","VOLTAR",Rect2(x+262,y+254,228,52),false,24)
+	if jogo.iniciou and jogo.resultado=="":
+		txt("Trocar abandona a corrida em andamento.",x-270,y+279,17,CINZA,false,corpo)
+
+var fichas := {}
+func fichas_do(id: String) -> Dictionary:
+	if not fichas.has(id): fichas[id] = m.ler_ficha(id)
+	return fichas[id]
+
 func arte(nome: String) -> Texture2D:
 	if not artes.has(nome):
 		artes[nome] = load("res://interface/%s.png"%nome)
@@ -759,7 +806,9 @@ func oficina(x: float,y: float):
 	caixa(Rect2(x-36,y-29,1134,638),TINTA,26)
 	txt("OFICINA   /   "+jogo.pista.mapa.curto,x,y+10,23,LIMA)
 	txt(jogo.resultado if jogo.resultado!="" else "Diagnóstico",x,y+64,46)
-	botao("usados","USADOS",Rect2(x+681,y+27,155,54))
+	# Os classificados só trocam um Gol pelo outro.
+	if Garagem.vaga(s.carro)=="gol":
+		botao("usados","USADOS",Rect2(x+681,y+27,155,54))
 	txt("R$ %d"%s.saldo,x+887,y+51,38,LIMA)
 	if s.divida>0:
 		txt("A pagar  R$ %d"%s.divida,x+887,y+91,18,VERMELHO)
@@ -769,7 +818,7 @@ func oficina(x: float,y: float):
 	txt("%s     /     %.1f km     /     %d L" % [m.ficha.modelo,s.km,roundi(s.litros)],x,y+111,19,CINZA,false,corpo)
 	draw_line(Vector2(x,y+143),Vector2(x+1060,y+143),LINHA)
 	var falhas: Array = s.falhas.keys()
-	var parte: Array = [] if falhas.is_empty() else OF.PECAS[falhas[selecao]]
+	var parte: Array = [] if falhas.is_empty() else OF.peca(falhas[selecao],s.carro)
 	diagrama(Vector2(x+138,y+310),parte)
 	var inicio := x+307
 	if parte.is_empty():
@@ -779,7 +828,7 @@ func oficina(x: float,y: float):
 			txt("Confira o combustível antes de sair.",inicio,y+304,23,CINZA,false,corpo)
 		else:
 			txt("Mecânico  “Já aproveita e troca também!”",inicio,y+328,21,AZUL,false,corpo)
-			txt(OF.PECAS[extra][0]+"   •   R$ %d"%OF.preco(extra,2),inicio,y+366,26)
+			txt(OF.peca(extra,s.carro)[0]+"   •   R$ %d"%OF.preco(extra,2),inicio,y+366,26)
 			botao("recusar","Recusar",Rect2(inicio,y+404,230,60))
 			botao("aceitar","Autorizar troca",Rect2(inicio+247,y+404,253,60))
 	else:
@@ -802,14 +851,15 @@ func oficina(x: float,y: float):
 			txt(OF.OPCOES[tipo],xx+90,y+417,22,BRANCO,true)
 			var valor := OF.preco(falhas[selecao],tipo)
 			txt("R$ %d"%valor,xx+90,y+451,26,LIMA if valor<=s.saldo else VERMELHO,true)
-	botao("abastecer","+10 L   •   R$ 60",Rect2(x,y+504,265,68),false,24)
-	botao("continuar","RETOMAR" if jogo.resultado=="" else "VER PISTA",Rect2(x+307,y+504,275,68),false,22)
-	botao("mapas","MAPAS",Rect2(x+598,y+504,150,68),false,22)
-	botao("voltar","NOVA CORRIDA",Rect2(x+764,y+504,296,68),true,26)
+	botao("abastecer","+10 L   •   R$ 60",Rect2(x,y+504,232,68),false,22)
+	botao("continuar","RETOMAR" if jogo.resultado=="" else "VER PISTA",Rect2(x+247,y+504,196,68),false,22)
+	botao("carros","CARROS",Rect2(x+458,y+504,150,68),false,22)
+	botao("mapas","MAPAS",Rect2(x+623,y+504,150,68),false,22)
+	botao("voltar","NOVA CORRIDA",Rect2(x+788,y+504,272,68),true,26)
 
 func diagrama(a: Vector2,parte: Array):
 	caixa(Rect2(a.x-138,a.y-145,265,312),Color("19232e"),18)
-	draw_texture_rect(arte("gol_topo"),Rect2(a.x-64,a.y-133,128,256),false,Color(1,1,1,0.92))
+	draw_texture_rect(arte("carros/%s_topo"%Garagem.vaga(m.s.carro)),Rect2(a.x-64,a.y-133,128,256),false,Color(1,1,1,0.92))
 	txt(m.ficha.modelo,a.x,a.y+136,20,CINZA,true)
 	if not parte.is_empty():
 		var pt := a+Vector2((parte[5]-0.5)*108,(parte[6]-0.5)*226-5)
@@ -830,13 +880,13 @@ func mercado(x: float,y: float):
 	caixa(Rect2(x,y+155,620,242),Color("202b39"),16)
 	# Retrato lateral, para-lama repintado e pluma do escapamento.
 	var a := Vector2(x+50,y+352)
-	var retrato := arte("gol_turbo_lado" if s.turbo else "gol_lado")
+	var retrato := arte("gol_turbo_lado" if s.carro=="gol_turbo" else "gol_lado")
 	var k_foto := 500.0/1024
 	var canto := a+Vector2(0,-362*k_foto)
 	draw_line(a+Vector2(-20,0),a+Vector2(530,0),LINHA,2)
 	draw_texture_rect(retrato,Rect2(canto,Vector2(1024,384)*k_foto),false)
 	if u.atual=="lataria" and not s.historico.pintura.is_empty():
-		var remendo := arte("gol_turbo_paralama" if s.turbo else "gol_paralama")
+		var remendo := arte("gol_turbo_paralama" if s.carro=="gol_turbo" else "gol_paralama")
 		draw_texture_rect(remendo,Rect2(canto+Vector2(222,130)*k_foto,remendo.get_size()*k_foto),false)
 		draw_line(canto+Vector2(316,160)*k_foto,canto+Vector2(321,300)*k_foto,TINTA,3)
 	if u.giro>0 and s.historico.fumaca!="limpa":

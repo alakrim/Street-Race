@@ -19,8 +19,26 @@ const PECAS = {
  "freios": ["Pastilhas de freio", "Pedal sem resposta", "Frenagens longas superaqueceram o material. Use freio-motor para aliviar as pastilhas.", 190, "patina", 0.82, 0.26],
  "pneus": ["Pneus dianteiros", "Perda de aderência", "A roda desalinhada ou travada gastou a banda. O carro escorrega mais nas curvas.", 580, "patina", 0.16, 0.29]
 }
+# Peças que mudam de lugar ou de nome conforme o carro.
+const PROPRIAS = {
+ "fusca": {
+  "radiador": ["Radiador de óleo", "Cheiro de óleo quente na traseira", "A pancada atingiu o radiador de óleo, atrás do motor. No boxer a ar é ele que segura a temperatura.", 440, "vapor", 0.42, 0.88],
+  "tanque": ["Tanque de combustível", "Cheiro de gasolina", "No Fusca o tanque fica na frente, sob o capô. A batida abriu um vazamento.", 450, "batida", 0.52, 0.16],
+  "carter": ["Cárter", "Luz de óleo após raspada", "O fundo do motor bateu na lombada e o óleo está vazando. Sem lubrificação o motor pode travar.", 310, "raspa", 0.52, 0.86],
+  "bloco": ["Motor travado", "Motor não gira", "O calor ou a falta de óleo travou o conjunto. Precisa de retífica para voltar à pista.", 2840, "tec", 0.52, 0.84],
+  "valvulas": ["Válvulas", "Motor falhando após redução", "A marcha curta forçou o motor acima do limite. As válvulas perderam vedação e potência.", 1160, "tec", 0.66, 0.84],
+  "junta": ["Junta do cabeçote", "Fumaça branca densa", "A temperatura excessiva comprometeu a vedação e a compressão caiu.", 890, "vapor", 0.36, 0.84],
+  "bateria": ["Bateria", "Partida fraca", "Partidas seguidas esgotaram a bateria, que fica sob o banco de trás.", 295, "partida", 0.68, 0.62]
+ },
+ "hilux": {
+  "tanque": ["Tanque de combustível", "Cheiro de diesel", "Impacto traseiro abriu um vazamento. Desligue e leve o carro à oficina.", 450, "batida", 0.40, 0.62]
+ }
+}
 const OPCOES = ["Gambiarra", "Desmanche", "Original", "Reforçada"]
 const CUSTO = [0.18, 0.52, 1.0, 1.48]
+
+static func peca(id: String, carro := "gol") -> Array:
+	return PROPRIAS.get(carro,{}).get(id,PECAS[id])
 
 static func preco(id: String, tipo: int) -> int:
 	return roundi(PECAS[id][3] * CUSTO[tipo])

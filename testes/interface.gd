@@ -48,7 +48,11 @@ func verificar():
 	for i in 2: await process_frame
 	foto("escolha")
 	tocar("escolha1")
-	exigir(j.sim.s.nivel==1 and not j.sim.s.novato and hud.tela=="pista" and not paused,"Escolha do nível na primeira vez")
+	exigir(j.sim.s.nivel==1 and not j.sim.s.novato and hud.tela=="carros" and paused,"Escolha do nível na primeira vez")
+	for i in 2: await process_frame
+	foto("carros")
+	tocar("carro_gol")
+	exigir(hud.tela=="pista" and not paused and j.sim.s.carro=="gol","Escolha do carro depois do nível")
 	for i in 2: await process_frame
 	foto("manual_facil")
 	var centro: Vector2 = hud.areas.cambio.get_center()

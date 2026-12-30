@@ -19,9 +19,7 @@ var vendido := false
 func preparar(s: Dictionary):
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99337 + int(s.anuncio)
-	oferta = Sim.new()
-	oferta.s.turbo = not s.turbo
-	oferta.configurar()
+	oferta = Sim.new("gol" if s.carro=="gol_turbo" else "gol_turbo")
 	oferta.s.km = rng.randi_range(83000,215000)
 	oferta.s.temp = 27.0
 	oferta.s.litros = rng.randi_range(6,23)
@@ -43,7 +41,7 @@ func preparar(s: Dictionary):
 	oferta.s.desgaste.disco = rng.randf_range(0.25,0.83)
 	oferta.eventos.clear()
 	# O atual entra como parte do pagamento. Cada avaria reduz a avaliação.
-	valor = 2480 if oferta.s.turbo else 620
+	valor = 2480 if oferta.s.carro=="gol_turbo" else 620
 	for id in s.falhas:
 		valor += roundi(Oficina.PECAS[id][3]*0.26)
 
@@ -77,7 +75,7 @@ func comprar(s: Dictionary) -> bool:
 	if vendido or not confirmar or s.saldo<valor-desconto:
 		return false
 	vendido = true
-	for chave in ["saldo","mapa","recordes","nivel","novato","emb_tela","volume","som","sensor","divida"]:
+	for chave in ["saldo","mapa","recordes","vagas","nivel","novato","emb_tela","volume","som","sensor","divida"]:
 		oferta.s[chave] = s[chave]
 	oferta.s.saldo -= valor-desconto
 	oferta.s.anuncio = s.anuncio+1

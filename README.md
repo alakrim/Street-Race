@@ -1,13 +1,17 @@
 # Giro de Rua
 
-Protótipo de direção em português brasileiro. O VW Gol 1.6 Mi tem tração dianteira, câmbio de cinco marchas, massa de 985 kg e não tem ABS. Os parâmetros são estimativas de projeto. Há dois mapas fictícios, escolhidos na pausa ou na oficina, cada um com o seu recorde:
+Protótipo de direção em português brasileiro. São seis carros para escolher em duas faixas, cada um com a sua mecânica. Há dois mapas fictícios, escolhidos na pausa ou na oficina, cada um com o seu recorde:
 
 - **Vila Nova** (São Paulo), 798 m: comércio de bairro, viaduto, um trecho de terra e duas lombadas.
 - **Ladeira do Farol** (Pernambuco), 746 m: sítio histórico à beira-mar, casario colorido, paralelepípedo e ladeiras fortes.
 
 ![Largada na Vila Nova](docs/largada.png)
 
-![Os sete carros](docs/frota.png)
+![Ladeira do Farol](docs/farol.png)
+
+![Os seis carros](docs/frota.png)
+
+[Escolha do carro](docs/carros.png)
 
 [Visão de quem dirige](docs/cabine.png) · [Oficina](docs/oficina.png) · [Classificados](docs/usados.png)
 
@@ -15,18 +19,20 @@ Protótipo de direção em português brasileiro. O VW Gol 1.6 Mi tem tração d
 
 | Carro | Ano | Comprimento × largura × altura (mm) | Entre-eixos (mm) | Papel |
 | --- | --- | --- | --- | --- |
-| VW Gol 1.6 Mi | 2000 | 3883 × 1621 × 1415 | 2468 | Jogador |
+| VW Gol 1.6 Mi | 2000 | 3883 × 1621 × 1415 | 2468 | Para começar |
 | VW Gol 1.0 16V Turbo | 2001 | 3883 × 1621 × 1415 | 2468 | Jogador, nos classificados |
 | Chevrolet Chevette SL | 1976 | 4120 × 1570 × 1320 | 2395 | Rival |
 | Fiat 147 Spazio TR | 1983 | 3742 × 1545 × 1350 | 2225 | Rival |
-| Fiat Uno Mille | 1991 | 3692 × 1548 × 1445 | 2361 | Rival |
+| Fiat Uno Mille | 1991 | 3692 × 1548 × 1445 | 2361 | Para começar |
 | Chevrolet Kadett SL/E | 1989 | 3998 × 1663 × 1390 | 2520 | Rival |
-| VW Fusca 1300 | 1969 | 4026 × 1540 × 1500 | 2400 | Rival |
-| Fiat Palio Fire | 2008 | 3827 × 1634 × 1433 | 2373 | Rival |
-| VW Golf GTI | 2004 | 4149 × 1735 × 1439 | 2511 | Rival |
-| Toyota Hilux SRV 3.0 | 2012 | 5260 × 1835 × 1860 | 3085 | Rival |
+| VW Fusca 1300 | 1969 | 4026 × 1540 × 1500 | 2400 | Para começar |
+| Fiat Palio Fire | 2008 | 3827 × 1634 × 1433 | 2373 | Intermediário |
+| VW Golf GTI | 2004 | 4149 × 1735 × 1439 | 2511 | Intermediário |
+| Toyota Hilux SRV 3.0 | 2012 | 5260 × 1835 × 1860 | 3085 | Intermediário |
 
-Os dois rivais são sorteados a cada corrida, com cores de época. As medidas do Gol, do Spazio, do Palio, do Golf e da Hilux e as externas do Chevette vêm de fichas publicadas. Falta conferir em catálogo de época o entre-eixos do Chevette, as medidas do Uno e do Fusca, as do Kadett (as fontes divergem) e os detalhes de acabamento de cada versão. A mecânica dos rivais ainda é a do Gol: só a carroceria muda.
+Os dois rivais são sorteados a cada corrida, com cores de época. As medidas do Gol, do Spazio, do Palio, do Golf e da Hilux e as externas do Chevette vêm de fichas publicadas. Falta conferir em catálogo de época o entre-eixos do Chevette, as medidas do Uno e do Fusca, as do Kadett (as fontes divergem) e os detalhes de acabamento de cada versão. Os rivais saem da mesma faixa do carro escolhido.
+
+Cada carro tem uma ficha em `mecanica/fichas/`. Potência, torque e massa seguem fichas publicadas quando existem. Relações de marcha, diferencial e distribuição de peso são estimativas. Cada carro guarda o próprio desgaste e o dinheiro é um só. Troque de carro na pausa ou na oficina. A faixa dos modernos fica para outra versão.
 
 ## Desenvolvimento
 
@@ -45,6 +51,7 @@ W acelera, S freia, A/D esterçam, C pisa na embreagem e espaço aciona o freio 
 ## Estrutura
 
 - `mecanica/` contém o estado serializável, os parâmetros do carro, o balanço de torque, a térmica e a economia. Não depende de nós de cena.
+- `mecanica/fichas/` tem uma ficha JSON por carro.
 - `mundo/chassi.gd` liga a unidade de força ao controlador de rodas, suspensão e diferenciais. As zonas recebem o impulso do contato no referencial do carro.
 - `mundo/mapas.gd` descreve os mapas: traçado, morros, lombadas, poças, piso e cenário. `bairro.gd` monta a Vila Nova e `farol.gd`, a Ladeira do Farol, com as texturas de `ferramentas/farol.py`.
 - `mundo/perseguicao.gd` é a câmera de perseguição, `fumaca.gd` as nuvens e `rastros.gd` as marcas e faíscas.

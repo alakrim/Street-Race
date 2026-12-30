@@ -11,15 +11,20 @@ var ponto_raspado := Vector3.ZERO
 func montar(sim):
 	motor = sim
 	automatic_transmission = false
-	front_torque_split = 1.0
-	front_weight_distribution = 0.61
-	front_tire_width = 185
-	rear_tire_width = 185
+	front_torque_split = {"dianteira":1.0,"traseira":0.0,"4x4":0.42}[motor.ficha.tracao]
+	front_weight_distribution = motor.ficha.peso_frente
+	front_tire_width = motor.ficha.pneu_mm
+	rear_tire_width = front_tire_width
 	front_tire_radius = motor.ficha.raio_m
 	rear_tire_radius = front_tire_radius
 	front_spring_length = 0.18
 	rear_spring_length = 0.18
-	center_of_gravity_height_offset = 0.055
+	center_of_gravity_height_offset = motor.ficha.cg
+	coefficient_of_drag = motor.ficha.ar[0]
+	frontal_area = motor.ficha.ar[1]
+	# Freio repartido pela carga que o eixo da frente recebe numa freada forte.
+	# Com mais freio atrás do que isso, o carro roda.
+	front_brake_bias = clampf(motor.ficha.peso_frente+motor.ficha.casco[1]*0.54/(2*motor.ficha.eixo),0.6,0.86)
 	front_damping_ratio = 0.58
 	rear_damping_ratio = 0.58
 	front_toe = 0
@@ -29,7 +34,7 @@ func montar(sim):
 	reverse_ratio = motor.ficha.re
 	vehicle_mass = motor.ficha.massa_kg
 	max_steering_angle = deg_to_rad(motor.ficha.direcao.esterco)
-	max_torque = 141.0
+	max_torque = motor.curva(3200)*(1+motor.ficha.pressao_bar*0.77)
 	max_contacts_reported = 6
 	contact_monitor = true
 	can_sleep = false
@@ -40,17 +45,20 @@ func montar(sim):
 	collision_mask = 3
 	var casco := CollisionShape3D.new()
 	casco.shape = BoxShape3D.new()
-	casco.shape.size = Vector3(1.69,1.08,3.83)
-	casco.position.y = 0.73
+	var medidas: Array = motor.ficha.casco
+	casco.shape.size = Vector3(medidas[0],medidas[1],medidas[2])
+	casco.position.y = maxf(0.19,motor.ficha.vao_livre+0.055)+medidas[1]/2
 	add_child(casco)
-	front_left_wheel = roda(-0.72,-1.23)
-	front_right_wheel = roda(0.72,-1.23)
-	rear_left_wheel = roda(-0.72,1.23)
-	rear_right_wheel = roda(0.72,1.23)
+	var x: float = motor.ficha.bitola
+	var z: float = motor.ficha.eixo
+	front_left_wheel = roda(-x,-z)
+	front_right_wheel = roda(x,-z)
+	rear_left_wheel = roda(-x,z)
+	rear_right_wheel = roda(x,z)
 
 func roda(x: float,z: float) -> Wheel:
 	var r := Wheel.new()
-	r.position = Vector3(x,0.382,z)
+	r.position = Vector3(x,motor.ficha.raio_m+0.09,z)
 	r.wheel_node = Node3D.new()
 	r.add_child(r.wheel_node)
 	add_child(r)
@@ -83,8 +91,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D):
 	if maior > 2.0:
 		var zona := "lateral"
 		if ponto.z < -0.5:
-			zona = "frente" if absf(ponto.x)<0.63 else ("direita" if ponto.x>0 else "esquerda")
-		elif ponto.z > 1.45:
+			zona = "frente" if absf(ponto.x)<motor.ficha.casco[0]*0.373 else ("direita" if ponto.x>0 else "esquerda")
+		elif ponto.z > motor.ficha.casco[2]/2-0.465:
 			zona = "traseira"
 		motor.impacto(zona,maior*1.65)
 		batida_em = delta_time+0.6

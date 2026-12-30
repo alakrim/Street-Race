@@ -11,17 +11,18 @@ var vapor
 var chegou := false
 var ultimo := -1
 
-func iniciar(circuito,lado: float,inicio: int):
+func iniciar(circuito,lado: float,inicio: int,carro := "gol"):
 	pista = circuito
 	faixa = lado
 	pos = inicio
 	metros = inicio
-	montar(preload("res://mecanica/simulador.gd").new())
+	montar(preload("res://mecanica/simulador.gd").new(carro))
 	comandos = {"gas":0.0,"freio":0.0,"emb":0.0,"volante":0.0,"mao":true}
 	position = pista.ponto(pos,faixa,0.05)
 	basis = pista.base(pos)
 	ritmo = 0.88 if lado<0 else 0.98
 	motor.s.resistencia.radiador = motor.ficha.ia.confiabilidade*ritmo
+	ritmo *= motor.ficha.ia.ritmo
 
 func pilotar(dt: float, jogador: Node3D):
 	var i: int = pista.proximo(position,pos)
@@ -40,7 +41,7 @@ func pilotar(dt: float, jogador: Node3D):
 	var alcance := clampi(roundi(6+speed*0.49),7,19)
 	var local := to_local(pista.ponto(pos+alcance,alvo))
 	var curvatura := 2.0*local.x/maxf(5,local.length_squared())
-	comandos.volante = clampf(atan(2.46*curvatura)*(1+speed*speed*0.0038)/max_steering_angle*1.35,-1,1)
+	comandos.volante = clampf(atan(2.0*motor.ficha.eixo*curvatura)*(1+speed*speed*0.0038)/max_steering_angle*1.35,-1,1)
 	var curva: float = pista.tangentes[pos].angle_to(pista.tangentes[(pos+34)%pista.n])
 	var meta := lerpf(24,10.5,clampf(curva*0.98,0,1))*ritmo
 	for k in pista.lombadas:

@@ -60,10 +60,8 @@ func _ready():
 	add_child(carro)
 	visual = Modelo.new()
 	carro.add_child(visual)
-	if sim.s.turbo:
-		visual.montar(carro,"gol_turbo",Color("8d9397"),0.7)
-	else:
-		visual.montar(carro,"gol",Color("7d1118"))
+	var tinta: Array = Frota.COR[sim.s.carro]
+	visual.montar(carro,sim.s.carro,Color(tinta[0]),tinta[1])
 	add_child(camera)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-47,-35,0)
@@ -76,9 +74,9 @@ func _ready():
 	camera.far = 370
 
 	camera.doppler_tracking = Camera3D.DOPPLER_TRACKING_PHYSICS_STEP
-	vapor = fumaca(carro)
-	escape = fumaca(carro,"escape",Vector3(-0.5,0.3,2.0))
-	borracha = [fumaca(carro,"pneu",Vector3(0,0.2,-1.23)),fumaca(carro,"pneu",Vector3(0,0.2,1.3))]
+	vapor = fumaca(carro,"vapor",onde_ferve(sim.ficha))
+	escape = fumaca(carro,"escape",Vector3(-0.5,sim.ficha.vao_livre+0.16,visual.dados.comprimento/2+0.05))
+	borracha = [fumaca(carro,"pneu",Vector3(0,0.2,-sim.ficha.eixo)),fumaca(carro,"pneu",Vector3(0,0.2,sim.ficha.eixo+0.07))]
 	for f in borracha:
 		f.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 		f.emission_box_extents = Vector3(0.95,0.05,0.25)
@@ -88,16 +86,16 @@ func _ready():
 	calcada.name = "Calcada"
 	calcada.position = pista.ponto(pista.mapa.pedestre[1],pista.mapa.pedestre[2],1.9)
 	add_child(calcada)
-	var grade := Frota.rivais(2,7 if teste else -1)
+	var grade := Frota.rivais(2,7 if teste else -1,sim.s.carro,int(sim.ficha.faixa))
 	for lado in [-1,1]:
 		var rival := preload("res://mundo/rival.gd").new()
-		rival.iniciar(pista,lado*2.83,6 if lado==1 else 12)
-		add_child(rival)
 		var sorteado: Dictionary = grade.pop_back()
+		rival.iniciar(pista,lado*2.83,7 if lado==1 else 14,sorteado.id)
+		add_child(rival)
 		rival.visual = Modelo.new()
 		rival.add_child(rival.visual)
 		rival.visual.montar(rival,sorteado.id,sorteado.cor,sorteado.metalica)
-		rival.vapor = fumaca(rival)
+		rival.vapor = fumaca(rival,"vapor",onde_ferve(rival.motor.ficha))
 		rivais.append(rival)
 	add_child(som)
 	som.iniciar(self)
@@ -107,6 +105,10 @@ func _ready():
 	hud.iniciar(self)
 	if sim.s.novato and not teste:
 		hud.abrir("nivel")
+
+# O vapor sai de onde fica o motor.
+func onde_ferve(ficha: Dictionary) -> Vector3:
+	return Vector3(0,ficha.casco[1]*0.86,ficha.casco[2]*(0.40 if ficha.motor_atras else -0.415))
 
 func fumaca(alvo,tipo := "vapor",onde := Vector3(0,0.93,-1.59)) -> CPUParticles3D:
 	var nuvem := Fumaca.criar(tipo)
@@ -186,7 +188,7 @@ func ambiente(dt):
 func eventos():
 	for id in sim.eventos:
 		if Oficina.PECAS.has(id):
-			hud.mensagem(Oficina.PECAS[id][1]+"   •   Confira na oficina")
+			hud.mensagem(Oficina.peca(id,sim.s.carro)[1]+"   •   Confira na oficina")
 			som.efeito(Oficina.PECAS[id][4])
 			salvar()
 		match id:
@@ -266,7 +268,7 @@ func _process(dt):
 		camera.position = carro.position+z*7.6+Vector3.UP*3.86
 		var alvo := carro.position-z*3.8+Vector3.UP*0.9
 		if vista==2:
-			camera.position = carro.position+carro.basis*Frota.OLHOS
+			camera.position = carro.position+carro.basis*visual.dados.get("capo",Frota.OLHOS)
 			alvo = camera.position-z*20-carro.basis.y*2.6
 		# Campo de visão abre com a velocidade.
 		var fov := 64.0 if vista==2 else 61.0+clampf(carro.speed*0.32,0,11)

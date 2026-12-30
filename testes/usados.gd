@@ -33,7 +33,7 @@ func _init():
 		exigir(n.pistas==m.pistas and n.desconto>0 and n.achados.size()==n.pistas.size(),"Mesma oferta e desconto por evidência")
 		exigir(not n.comprar(j.s),"Confirmação exigida")
 		n.confirmar = true
-		exigir(n.comprar(j.s) and j.s.saldo==3200-preco and j.s.turbo,"Compra com vistoria")
+		exigir(n.comprar(j.s) and j.s.saldo==3200-preco and j.s.carro=="gol_turbo","Compra com vistoria")
 		j.configurar()
 		j.marcha = 3
 		for t in 240:

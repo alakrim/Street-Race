@@ -1,6 +1,44 @@
 extends RefCounted
 
 const ARQ := "user://garagem.json"
+const Sim = preload("res://mecanica/simulador.gd")
+# O que é de quem joga. O resto da garagem (desgaste, avarias, combustível) é do carro.
+const DONO := ["versao","vagas","saldo","mapa","recordes","nivel","novato","emb_tela","volume","som","sensor","divida","anuncio","orcamento"]
+
+# O Gol e o Gol Turbo dividem a mesma vaga: um entra na troca pelo outro.
+static func vaga(carro: String) -> String:
+	return "gol" if carro=="gol_turbo" else carro
+
+# Carro que está na vaga: o guardado, se já foi usado, ou um novo.
+static func na_vaga(s: Dictionary, id: String) -> String:
+	if vaga(s.carro)==id: return s.carro
+	return s.vagas[id].carro if s.vagas.has(id) else id
+
+# Guarda o carro atual do jeito que está e tira o outro da vaga.
+static func trocar(s: Dictionary, id: String) -> bool:
+	if vaga(s.carro)==id: return false
+	var guardado := {}
+	for chave in s:
+		if not chave in DONO: guardado[chave] = s[chave]
+	var outro: Dictionary = s.vagas[id] if s.vagas.has(id) else Sim.new(id).s
+	s.vagas.erase(id)
+	s.vagas[vaga(s.carro)] = guardado.duplicate(true)
+	for chave in guardado: s[chave] = outro[chave]
+	return true
+
+static func carro_valido(dados, s: Dictionary) -> bool:
+	if not dados is Dictionary or not FileAccess.file_exists("res://mecanica/fichas/%s.json"%dados.get("carro","")):
+		return false
+	for chave in s:
+		if chave in DONO: continue
+		if not dados.has(chave) or typeof(dados[chave])!=typeof(s[chave]) and not (typeof(s[chave]) in [TYPE_INT,TYPE_FLOAT] and typeof(dados[chave]) in [TYPE_INT,TYPE_FLOAT]):
+			return false
+	for id in dados.falhas:
+		if not s.resistencia.has(id): return false
+	for id in s.resistencia:
+		if not dados.resistencia.has(id) or dados.resistencia[id]<=0 or not dados.desgaste.has(id):
+			return false
+	return true
 
 static func salvar(s: Dictionary, caminho := ARQ) -> bool:
 	var tmp := caminho+".novo"
@@ -19,7 +57,11 @@ static func carregar(s: Dictionary, caminho := ARQ) -> bool:
 	if not dados is Dictionary or dados.get("versao")!=s.versao:
 		return false
 	# Atualiza garagens anteriores à introdução dos usados.
-	for chave in ["turbo","anuncio","divida","orcamento"]:
+	# Antes das fichas por carro só havia o Gol e o Gol Turbo.
+	if not dados.has("carro"): dados.carro = "gol_turbo" if dados.get("turbo",false) else "gol"
+	dados.erase("turbo")
+	if not dados.get("vagas") is Dictionary: dados.vagas = {}
+	for chave in ["anuncio","divida","orcamento"]:
 		if not dados.has(chave): dados[chave] = s[chave]
 	# Garagens anteriores aos níveis: assistido vira automático, manual vira completo.
 	if not dados.has("nivel"):
@@ -45,10 +87,9 @@ static func carregar(s: Dictionary, caminho := ARQ) -> bool:
 	for chave in s:
 		if not dados.has(chave) or typeof(dados[chave])!=typeof(s[chave]) and not (typeof(s[chave]) in [TYPE_INT,TYPE_FLOAT] and typeof(dados[chave]) in [TYPE_INT,TYPE_FLOAT]):
 			return false
-	for id in dados.falhas:
-		if not s.resistencia.has(id): return false
-	for id in s.resistencia:
-		if not dados.resistencia.has(id) or dados.resistencia[id]<=0 or not dados.desgaste.has(id):
-			return false
+	if not carro_valido(dados,s): return false
+	for id in dados.vagas.keys():
+		if not carro_valido(dados.vagas[id],s) or vaga(dados.vagas[id].carro)!=id or id==vaga(dados.carro):
+			dados.vagas.erase(id)
 	s.merge(dados,true)
 	return true

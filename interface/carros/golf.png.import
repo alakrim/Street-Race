@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dypnfs8nrbxqg"
-path="res://.godot/imported/gol_topo.png-8e7640f37862b4c1f95dd455baa774e5.ctex"
+uid="uid://dgdx06u6ob637"
+path="res://.godot/imported/golf.png-b10b15bd099cb562dcf8ad1adffbf4d1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://interface/gol_topo.png"
-dest_files=["res://.godot/imported/gol_topo.png-8e7640f37862b4c1f95dd455baa774e5.ctex"]
+source_file="res://interface/carros/golf.png"
+dest_files=["res://.godot/imported/golf.png-b10b15bd099cb562dcf8ad1adffbf4d1.ctex"]
 
 [params]
 

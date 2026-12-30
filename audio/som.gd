@@ -28,7 +28,7 @@ func iniciar(j):
 	fala3d.volume_db = 3
 	for base in AMOSTRAS:
 		var fonte := AudioStreamPlayer.new()
-		fonte.stream = load("res://audio/%d.wav"%base)
+		fonte.stream = load("res://audio/%s%d.wav"%[{"boxer":"boxer_","diesel":"diesel_"}.get(jogo.sim.ficha.som,""),base])
 		fonte.stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		fonte.stream.loop_end = int(fonte.stream.get_length()*fonte.stream.mix_rate)
 		fonte.volume_db = -70

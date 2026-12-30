@@ -4,9 +4,14 @@ const Oficina = preload("res://mecanica/oficina.gd")
 const RPM := 60.0 / TAU
 # Quanto as peças aguentam a mais numa batida (1,0 era a primeira versão).
 const DUREZA := 1.18
+# O que a ficha do carro não disser vale assim.
+const COMUM := {
+	"embreagem_nm":198.0, "troca_giro":[5250,1720], "turbo_giro":[1750,3550],
+	"pressao_bar":0.0, "inercia":0.21, "cg":0.055, "motor_atras":false, "atrito":1.0, "ar":[0.3,2.0], "som":"linha"
+}
 var ficha: Dictionary
 var s := {
-	"versao":1,"turbo":false,"anuncio":0,"divida":0,"orcamento":-1, "saldo":3200, "km":0.0, "mapa":"vila_nova", "recordes":{}, "temp":78.0,
+	"versao":1,"carro":"gol","vagas":{},"anuncio":0,"divida":0,"orcamento":-1, "saldo":3200, "km":0.0, "mapa":"vila_nova", "recordes":{}, "temp":78.0,
 	"temp_disco":33.0, "temp_freio":32.0, "agua":1.0, "oleo":1.0,
 	"litros":36.0, "carga":1.0, "desvio":0.0, "falhas":{}, "desgaste":{},
 	"resistencia":{}, "historico":{}, "nivel":0, "novato":true, "emb_tela":false,
@@ -32,8 +37,11 @@ var pressao := 0.0
 var tecla := 0.0
 
 func configurar():
-	var arquivo := "turbo" if s.turbo else "gol"
-	ficha = JSON.parse_string(FileAccess.get_file_as_string("res://mecanica/"+arquivo+".json"))
+	ficha = COMUM.duplicate()
+	ficha.merge(ler_ficha(s.carro),true)
+
+static func ler_ficha(id: String) -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://mecanica/fichas/%s.json"%id))
 
 # Com o cabo rompido não há embreagem, então nenhuma assistência funciona.
 func auxilio() -> int:
@@ -61,7 +69,8 @@ func embreagem_botao(segurando: bool, dt: float, roda: float) -> float:
 	tecla = maxf(0.0,tecla-dt*taxa)
 	return tecla
 
-func _init():
+func _init(carro := "gol"):
+	s.carro = carro
 	configurar()
 	s.historico = ficha.historico.duplicate(true)
 	for id in Oficina.PECAS:
@@ -94,10 +103,11 @@ func impacto(zona: String, velocidade: float):
 			if s.falhas.has("barra"):
 				s.desvio = (1 if zona == "direita" else -1) * clampf(velocidade/(48*DUREZA),0.085,0.23)
 			if velocidade > 12*DUREZA:
-				gastar("radiador", forca/(15*DUREZA))
-		"frente": gastar("radiador", forca/(7*DUREZA))
+				gastar("tanque" if ficha.motor_atras else "radiador", forca/(15*DUREZA))
+		# Com o motor atrás, o tanque fica na frente e o radiador de óleo na traseira.
+		"frente": gastar("tanque" if ficha.motor_atras else "radiador", forca/((14 if ficha.motor_atras else 7)*DUREZA))
 		"fundo": gastar("carter", forca/(11*DUREZA))
-		"traseira": gastar("tanque", forca/(14*DUREZA))
+		"traseira": gastar("radiador" if ficha.motor_atras else "tanque", forca/((9 if ficha.motor_atras else 14)*DUREZA))
 		"lateral": gastar("pneus", forca/(24*DUREZA))
 
 func partida() -> bool:
@@ -188,23 +198,25 @@ func passo(dt: float, roda: float, v: float, gas: float, emb: float, freio: floa
 	troca = maxf(troca-dt,0)
 	if assistida and marcha != 0:
 		if trocas and troca == 0 and marcha > 0:
-			if roda*relacao(marcha)*RPM > 5250 and marcha < 5 and absf(v)>9:
+			if roda*relacao(marcha)*RPM > ficha.troca_giro[0] and marcha < ficha.marchas.size()-1 and absf(v)>9:
 				engatar(marcha+1,roda,1,true)
-			elif marcha > 1 and absf(roda*relacao(marcha)*RPM) < 1720:
+			elif marcha > 1 and absf(roda*relacao(marcha)*RPM) < ficha.troca_giro[1]:
 				engatar(marcha-1,roda,1,true)
 		var aux := (1.0-clampf(absf(v)/2.6,0,1))*(1.0-clampf((rpm-950)/1100,0,1))
 		pedal = maxf(pedal,maxf(aux,clampf(troca*7,0,1)))
 		if freio>0.72 and (travou or absf(v)<5):
 			pedal = 1.0
+		# Rodada ou parada brusca: solta o motor antes que ele morra.
+		pedal = maxf(pedal,clampf((820-rpm)/220,0,1))
 	var fator := smoothstep(ponto+0.22,ponto-0.36,pedal) if marcha != 0 else 0.0
 	var alvo := roda*relacao(marcha)*RPM
 	var dif := (rpm-alvo)/RPM
-	var limite := 198.0*fator*clampf(1-(s.temp_disco-180)/260,0.17,1)
+	var limite: float = ficha.embreagem_nm*fator*clampf(1-(s.temp_disco-180)/260,0.17,1)
 	if s.falhas.has("disco"):
 		limite *= 0.32
 	var torque := clampf(dif*2.7,-limite,limite)
 	patina = absf(dif)>16 and absf(torque)>5
-	s.temp_disco += dt*(absf(torque*dif)/1250 - (s.temp_disco-25)*0.024)
+	s.temp_disco += dt*(absf(torque*dif)/(1250*pow(ficha.embreagem_nm/198.0,1.5)) - (s.temp_disco-25)*0.024)
 	gastar("disco",dt*absf(torque*dif)*(0.000000004 if s.temp_disco<190 else 0.000006))
 	if not ligado:
 		pressao = 0.0
@@ -220,8 +232,8 @@ func passo(dt: float, roda: float, v: float, gas: float, emb: float, freio: floa
 		acelerador = 1.0 if assistida and marcha != 0 and alvo > rpm+150 else 0.0
 	corte = rpm > ficha.corte
 	var motor := 0.0 if corte else curva(rpm)*acelerador
-	if s.turbo:
-		var limite_bar: float = ficha.pressao_bar*gas*smoothstep(1750,3550,rpm)
+	if ficha.pressao_bar>0:
+		var limite_bar: float = ficha.pressao_bar*gas*smoothstep(ficha.turbo_giro[0],ficha.turbo_giro[1],rpm)
 		pressao = lerpf(pressao,limite_bar,1-exp(-dt*(1.9 if limite_bar>pressao else 6.0)))
 		motor *= 1+pressao*0.77
 	if s.falhas.has("bicos"):
@@ -232,8 +244,8 @@ func passo(dt: float, roda: float, v: float, gas: float, emb: float, freio: floa
 		motor *= 0.61
 	if s.falhas.has("valvulas"):
 		motor *= 0.43
-	var arrasto := 8+rpm*0.0048
-	rpm = clampf(rpm+dt*(motor-arrasto-torque)*RPM/0.21,0,11000)
+	var arrasto: float = (8+rpm*0.0048)*ficha.atrito
+	rpm = clampf(rpm+dt*(motor-arrasto-torque)*RPM/ficha.inercia,0,11000)
 	if rpm < 420:
 		ligado = false
 		rpm = 0

@@ -2,6 +2,7 @@ extends SceneTree
 # Gera os retratos usados na oficina e nos classificados. Precisa de tela:
 # godot --script ferramentas/retratos.gd
 const Modelo = preload("res://mundo/modelo.gd")
+const Frota = preload("res://mundo/frota.gd")
 
 func _initialize():
 	for item in [["gol","8c0f16",0.0],["gol_turbo","8d9397",0.7]]:
@@ -16,8 +17,14 @@ func _initialize():
 				lado.save_png("res://interface/%s_paralama.png" % item[0])
 			else:
 				lado.save_png("res://interface/%s_lado.png" % item[0])
-	var topo := await retrato("gol",Color("8c0f16"),0.0,Vector3(0,10,0),Vector3.FORWARD,Vector2i(256,512),4.4)
-	topo.save_png("res://interface/gol_topo.png")
+	# Tela de escolha: todos na mesma escala, vistos de lado, e de cima para a oficina.
+	for id in Frota.COR:
+		var tinta: Array = Frota.COR[id]
+		var foto := await retrato(id,Color(tinta[0]),tinta[1],Vector3(-10,0.96,0),Vector3.UP,Vector2i(640,240),2.05)
+		foto.save_png("res://interface/carros/%s.png"%id)
+		if id!="gol_turbo":
+			var topo := await retrato(id,Color(tinta[0]),tinta[1],Vector3(0,10,0),Vector3.FORWARD,Vector2i(256,512),maxf(4.4,Frota.CARROS[id].comprimento+0.3))
+			topo.save_png("res://interface/carros/%s_topo.png"%id)
 	quit()
 
 func retrato(id: String,cor: Color,metalica: float,de: Vector3,cima: Vector3,tamanho: Vector2i,altura: float) -> Image:

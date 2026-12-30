@@ -16,6 +16,24 @@ for rpm in [900,3000,6000]:
     onda+=.35*np.sin(f/2)+.18*np.sin(f/4 if rpm%120==0 else f*1.5)
     salvar(str(rpm),np.tanh(onda*.82))
 
+# O boxer a ar tem batida irregular e o assobio da ventoinha; o diesel tem a
+# pancada seca de cada combustão. Os três giros de cada um emendam sem salto.
+def bandas(sinal,a,b):
+    # volta contínua: filtra no espectro, que já é periódico
+    e=np.fft.rfft(sinal);f=np.fft.rfftfreq(len(sinal),1/taxa);e*=np.exp(-np.clip((a-f)/(a*.25),0,9)**2-np.clip((f-b)/(b*.25),0,9)**2);return np.fft.irfft(e,len(sinal))
+for rpm in [900,3000,6000]:
+    t=np.arange(taxa*2)/taxa
+    volta=t*rpm/60;f=2*np.pi*volta*2;chiado=np.random.default_rng(rpm).normal(size=len(t))
+    pulso=np.abs(np.sin(np.pi*volta*2))**.35
+    onda=sum(np.sin(f*k+k**2)*k**(-.95) for k in range(1,13))+.75*np.sin(f/2+.4)+.45*np.sin(f*1.5+1.1)+.22*np.sin(f*2.5)
+    ventoinha=bandas(chiado,900,3400)*(.35+rpm/9000)+.16*np.sin(2*np.pi*round(rpm*.44)*t)
+    salvar("boxer_"+str(rpm),np.tanh(onda*.8)*(.8+.2*pulso)+.42*ventoinha/np.max(np.abs(ventoinha)))
+    queda=(volta*2)%1
+    batida=bandas(chiado,1100,4200)*np.exp(-queda*9);batida/=np.max(np.abs(batida))
+    onda=sum(np.sin(f*k+k**2*.7)*k**(-1.05) for k in range(1,11))+.3*np.sin(f/2)
+    turbina=.05*np.sin(2*np.pi*(2400+round(rpm*.6))*t)
+    salvar("diesel_"+str(rpm),np.tanh(onda*.7)+(.95 if rpm<2000 else .6)*batida+turbina)
+
 t=np.arange(taxa)/taxa
 ruido=rng.normal(size=len(t))
 baixo=sosfilt(butter(2,450,fs=taxa,output="sos"),ruido)
