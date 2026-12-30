@@ -171,11 +171,6 @@ func construir():
 		if i in lombadas or i+1 in lombadas:
 			for j in range(-7,7,2):
 				faixa(pintura,i,j,j+1,0.025,Color("ffc320"))
-		if i==0:
-			for k in 2:
-				for j in range(-14,14):
-					var a := ponto(0,j*0.5,0.021)+tangentes[0]*k*0.5
-					pintura.quad(a+tangentes[0]*0.5,a+tangentes[0]*0.5+Vector3.RIGHT*0.5,a+Vector3.RIGHT*0.5,a,Color.WHITE if (k+j)%2==0 else Color("262423"))
 	# A malha de colisão é a mesma de sempre; o que se vê é o asfalto detalhado.
 	via.fechar(self).visible = false
 	asfalto()
