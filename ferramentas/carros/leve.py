@@ -371,7 +371,7 @@ def soltas(p):
 def tira(k):
     global P,N,CC_,UV_,PAP,MO,OB_,cen_
     k=~k;P,N,CC_,UV_,PAP,MO,OB_,cen_=P[k],N[k],CC_[k],UV_[k],PAP[k],MO[k],OB_[k],cen_[k]
-UVPROPRIO={'placa':'placa'};DOBRAS={'pintura_f':.02};MATTEX={'roda':'cor','lente':'lanterna','lanterna':'lanterna','farol':'farol','emblema':'cor'};PLANOS={};TAM={}
+UVPROPRIO={'placa':'placa','pneu_l':'pneu_l','pneu_b':'pneu_b','vw':'vw','freio_d':'freio_d'};DOBRAS={'pintura_f':.02,'pintura_p':.03,'capo':.03};MATTEX={'roda':'cor','lente':'lanterna','lanterna':'lanterna','farol':'farol','emblema':'cor'};PLANOS={};TAM={}
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'desenhos.py')).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'detalhes.py')).read())
 # ---------- visibilidade ----------
@@ -409,7 +409,8 @@ def grandes(p):
     return p[(tam[c]>.12)]
 ocl=bvh(np.concatenate([grandes(np.concatenate([x[1] for x in partes if x[0] not in VID and x[0] not in('risco','letra','placa','cromo')])),cilindros()]))
 for nm,(p,n,c,u,pap,mo) in rodas.items():
-    if nm in RODA_NOVA: p,n,c,pap,mo,u=RODA_NOVA[nm]()
+    if nm in RODA_NOVA:
+        p,n,c,pap,mo,u=RODA_NOVA[nm](hexa).pronto(hexa);prod[nm]=lote(p,n,c,u,pap,mo,ORCR_,PLANOS_R,TAM);continue
     gx,_=geo(p);vr=visto(p,np.zeros(len(p),bool),n=30);ce_=p.mean(1);rr=np.hypot(ce_[:,1],ce_[:,2]);eb=(pap.astype(str)=='pneu')|(rr>RP*.72);kk=(vr>0)&~((gx[:,0]<-.5)&(ce_[:,0]<0)&(rr<RP*.70)&~eb);prod[nm]=lote(p[kk],n[kk],c[kk],u[kk],pap[kk],mo[kk],ORCR_,PLANOS_R,TAM)
     # tampa escura fecha a roda por dentro
     q_=(p[eb] if eb.any() else p).reshape(-1,3);r0=np.hypot(q_[:,1],q_[:,2]).min()*1.03;xi=q_[:,0].min()*.72;a_=np.linspace(0,2*math.pi,21);D_=np.array([[(xi,0,0),(xi,r0*math.cos(j),r0*math.sin(j)),(xi,r0*math.cos(i),r0*math.sin(i))] for i,j in zip(a_,a_[1:])]);g_,_=geo(D_);D_=D_ if g_[0,0]<0 else D_[:,::-1]
@@ -423,7 +424,7 @@ for r in sep:
     if q: cont[r]=grava(r,q,False,ocl)
 for nm,q in prod.items(): cont[nm]=grava(nm,q,False,bvh(np.concatenate([x[1] for x in q])),False)
 # sombra: casco reduzido mais quatro cilindros
-ca=np.concatenate([x[1] for x in partes if x[0] in('pintura','cor','cromo','preto')]);g_,ar=geo(ca);ca=ca[ar>2e-6]
+ca=np.concatenate([x[1] for x in partes if x[0] in('pintura','pintura_f','pintura_p','capo','cor','cromo','preto')]);g_,ar=geo(ca);ca=ca[ar>2e-6]
 sm=reduz(ca,np.zeros_like(ca),np.ones((len(ca),3,4)),np.zeros((len(ca),3,2)),1500,False)[0]
 sm=sm*[.93,.975,.955]+[0,0,.0135];cil=cilindros()
 # assoalho e teto fecham o casco para o sol não vazar por dentro

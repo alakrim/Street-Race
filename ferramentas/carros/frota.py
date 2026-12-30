@@ -66,7 +66,7 @@ C={'chevette':(lambda:arq('23221398'),R180,chevette,4.120,1.570,1.320,2.395,.293
  'uno':(lambda:arq('cf685e42'),R180,uno,3.692,1.548,1.445,2.361,.279),
  'kadett':(lambda:arq('ebfcbe8a'),R180,kadett,3.998,1.663,1.390,2.520,.290),
  'fusca':(lambda:arq('cb6e82e7'),ID,fusca,4.026,1.540,1.500,2.400,.312),
- 'gol':(lambda:os.path.join(os.path.dirname(os.path.abspath(__file__)),'gol.blend'),ID,gol,3.883,1.621,1.415,2.468,.292)}
+ 'gol':(lambda:os.path.join(os.path.dirname(os.path.abspath(__file__)),'gol.blend'),ID,gol,3.883,1.621,1.415,2.468,.289)}
 LP={'chevette':.170,'spazio':.150,'uno':.150,'kadett':.185,'fusca':.160,'gol':.185}[NOME]
 src,giro,regra,L,LG,H,EE,RP=C[NOME];src=src()
 if src.endswith('.blend'): bpy.ops.wm.open_mainfile(filepath=src)
@@ -89,7 +89,7 @@ sy=L/comp;sx=LG/larg;sz=H/alt
 if NOME=='gol': sx=sy=sz=1.0
 print(f'{NOME}: escala x {sx:.4f} y {sy:.4f} z {sz:.4f}  entre-eixos {bruto*sy:.3f} (real {EE})  comprimento {comp*sy:.3f} largura {larg*sx:.3f} altura {alt*sz:.3f}')
 S=np.array([sx,sy,sz]);O=np.array([0,(yd+yt)/2,chao]);tris0=len(papel)
-bit=cen(fr&(t.k[:,0]>0))[0]*sx if NOME!='gol' else .712
+bit=cen(fr&(t.k[:,0]>0))[0]*sx if NOME!='gol' else .690
 def nn(n,e): m=n/e;return m/(np.linalg.norm(m,axis=-1,keepdims=True)+1e-12)
 rodas={}
 for nm,k in W.items():

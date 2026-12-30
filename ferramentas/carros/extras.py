@@ -67,8 +67,7 @@ if NOME=='spazio':
     placa(.355,1);placa(.60,-1);forro(.72);interior(.42,.02,-.80,1.22,.86,.60,-.33)
 if NOME=='uno':
     # a carroceria do original senta demais sobre as rodas: sobe a caixa do arco sem mudar o teto
-    placa(.40,1);placa(.66,-1);forro(.78);interior(.46,.05,-.80,1.26,.92,.66,-.34)
-    barras(0,.625,1)
+    forro(.78);interior(.46,.05,-.80,1.26,.92,.66,-.34)
 if NOME=='kadett':
     op=(np.abs(K[:,0])<.10)&(np.char.find(mo_c.astype(str),'FF7E7E7E')>=0);print('  emblema opel',op.sum(),K[op].min(0) if op.any() else '',K[op].max(0) if op.any() else '')
     papel_c[op]='nada';extruda(GRAV,0,.548,1.955,1,.046,.020,'cromo','ffffff');papel_c[papel_c=='vidro_farol']='farol'
@@ -91,11 +90,11 @@ if NOME=='gol':
 def caixas_roda(r,x0,x1,zc):
     for ey in(EE/2,-EE/2):
         for sx in(1,-1):
-            a=np.linspace(-.12,math.pi+.12,22);T=[]
+            a=np.linspace(-.12,math.pi+(-.16 if NOME=='uno' and ey<0 else .12),22);T=[]
             q=lambda t,x:(sx*x,ey+r*math.cos(t),zc+r*math.sin(t))
             for u,v in zip(a,a[1:]): T+=[[q(u,x0),q(v,x0),q(v,x1)],[q(u,x0),q(v,x1),q(u,x1)],[q(u,x0),q(v,x0),(sx*x0,ey,zc)]]
             T=np.array(T);g=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);c=np.array([sx*(x0+.12),ey,zc]);inv=((c-T.mean(1))*g).sum(1)<0;T[inv]=T[inv][:,::-1];soma(T,'cor','101113')
-if NOME!='gol': caixas_roda({'uno':.335,'spazio':.325,'chevette':.325,'kadett':.33,'fusca':.36}[NOME],.46,{'uno':.735,'spazio':.72,'chevette':.735,'kadett':.76,'fusca':.70}[NOME],RP)
+if NOME!='gol': caixas_roda({'uno':.362,'spazio':.325,'chevette':.325,'kadett':.33,'fusca':.36}[NOME],.46,{'uno':.700,'spazio':.72,'chevette':.735,'kadett':.76,'fusca':.70}[NOME],RP)
 ucorpo=t.u[corpo].copy()
 if NOME in('gol','uno','kadett'):
     fila=('gol','uno','kadett').index(NOME);z_='refletor' if NOME=='gol' else 'farol';papel_c[papel_c==z_]='farol_novo'

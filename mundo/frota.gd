@@ -9,8 +9,8 @@ const COLUNA := Vector3(0,-0.159,-0.987)
 const OLHOS := Vector3(-0.31,1.13,0.30)
 
 const CARROS := {
-	"gol": {"nome":"VW Gol 1.6 Mi","ano":2000,"eixo":1.234,"bitola":0.712,"raio":0.292,"roda":"calota","sem":"emb_turbo"},
-	"gol_turbo": {"arquivo":"gol","nome":"VW Gol 1.0 16V Turbo","ano":2001,"eixo":1.234,"bitola":0.712,"raio":0.292,"roda":"liga","sem":"emb_16"},
+	"gol": {"nome":"VW Gol 1.6 Mi","ano":2000,"eixo":1.234,"bitola":0.690,"raio":0.289,"roda":"calota","sem":"emb_turbo"},
+	"gol_turbo": {"arquivo":"gol","nome":"VW Gol 1.0 16V Turbo","ano":2001,"eixo":1.234,"bitola":0.690,"raio":0.289,"roda":"liga","sem":"emb_16"},
 	"chevette": {"nome":"Chevrolet Chevette SL","ano":1976,"eixo":1.1975,"bitola":0.664,"raio":0.293},
 	"spazio": {"nome":"Fiat 147 Spazio TR","ano":1983,"eixo":1.1125,"bitola":0.672,"raio":0.277},
 	"uno": {"nome":"Fiat Uno Mille","ano":1991,"eixo":1.1805,"bitola":0.660,"raio":0.279},
@@ -30,7 +30,7 @@ const ARQUIVOS := {
 const CORES := {
 	"chevette": [["c9b98a",0.0],["b5541f",0.0],["6d7f3a",0.0]],
 	"spazio": [["24356b",0.35],["9c1b1f",0.0],["c9ccce",0.6]],
-	"uno": [["d3d6d5",0.0],["8f1d22",0.0],["2f5d4e",0.35]],
+	"uno": [["cbccc7",0.0],["8f1d22",0.0],["2f5d4e",0.35]],
 	"kadett": [["2f4a63",0.5],["7d1420",0.35],["b9bdc0",0.65]],
 	"fusca": [["7f9aa6",0.0],["d8cfb4",0.0],["b5402a",0.0]],
 }

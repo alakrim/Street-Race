@@ -13,7 +13,9 @@ def mapa_y(y):
     a=-.45;b=-1.441;g=(CORTE-b);t=np.clip((y-a)/(b-a),0,1)
     return np.where(y>a,y,np.where(y<b,y+g,y+g*(t*t*(3-2*t))))
 def real(co):
-    co=np.asarray(co,float).reshape(-1,3);return np.c_[co[:,0]*SX,(co[:,1]-1.64)*SY,(co[:,2]+.445)*SZ+.292]
+    co=np.asarray(co,float).reshape(-1,3);p=np.c_[co[:,0]*SX,(co[:,1]-1.64)*SY,(co[:,2]+.445)*SZ+.292]
+    # a linha de cintura do Gol sobe para trás (medida na foto)
+    a=np.clip((np.abs(p[:,0])-.45)/.17,0,1);t=np.clip((-.20-p[:,1])/1.10,0,1)*np.clip((.55-p[:,1])/.5,0,1);p[:,2]+=(.012+.023*t)*np.clip((.35-p[:,1])/.5,0,1)*a*a*(3-2*a)*np.exp(-((p[:,2]-.885)/.09)**2);return p
 sc=bpy.context.scene
 FORA=('Plane.018','Plane.016','Plane.017','Cylinder','Plane.002','Plane.003','Plane.004','Plane.008','logo volante.','Plane.011','Plane.012','Cube.002','farol draseiro','carro.004','carro.005')
 logo=None;pecas=[]
@@ -116,34 +118,32 @@ f=np.array(f);Q=P.reshape(-1,3)
 A=Q[f];ar=np.linalg.norm(np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]),axis=1);f=f[ar>1e-9]
 M=Malha(Q,f,['pintura']*len(f))
 # polígonos do desenho (medidos na foto com entre-eixos e pneu como régua)
-JAN=[(-1.765,.905),(-1.800,1.285),(-2.330,1.262),(-2.560,.945)]
-jan=arred(JAN,.055)
+JAN=[(-1.728,.922),(-1.745,1.300),(-2.215,1.290),(-2.655,.985),(-2.662,.950)]
+jan=arred(JAN,.030)
 LAT=lambda p:np.maximum(p[:,1]-0.0,(-2.75-p[:,1]))
 def fjan(p): return np.maximum(jan(p[:,[1,2]]),.42-np.abs(p[:,0]))
-VID=[(-.668,.965),(-.510,1.262),(.510,1.262),(.668,.965)]
+VID=[(-.612,.968),(-.485,1.262),(.485,1.262),(.612,.968)]
 def atras(p,f=.012): return p[:,1]-(Rz(p[:,2])+.085*(np.abs(p[:,0])/.78)**2.6)-f
 vid=arred(VID,.05)
-def fvid(p): return np.maximum(vid(p[:,[0,2]]),atras(p))
+def fvid(p): return np.maximum(vid(p[:,[0,2]]),atras(p,.06))
 def flamp(p):
     x,y,z=np.abs(p[:,0]),p[:,1],p[:,2]
-    t=np.clip((z-.775)/.125,0,1);xi=.545+.215*(1-np.sqrt(np.maximum(1-t*t,0)))
-    return np.max([xi-x,y+2.845+.03*(z-.645)/.25,.645-z,z-.905],0)
+    t=np.clip((z-.800)/.142,0,1);xi=.512+.150*(1-np.sqrt(np.maximum(1-t*t,0)))
+    return np.max([xi-x,x-np.interp(z,[.60,.68,.80,.90,.96],[.756,.748,.726,.692,.662]),y+2.70,.680-z,z-.942],0)
 def ftampa(p):
     x,y,z=np.abs(p[:,0]),p[:,1],p[:,2]
-    t=np.clip((z-.775)/.146,0,1);xi=.528+.25*(1-np.sqrt(np.maximum(1-t*t,0)))+(z>.921)*1.0
-    w=np.interp(z,[0,.93,1.00,1.10,1.28,1.5],[.778,.765,.728,.670,.575,.5])
+    t=np.clip((z-.800)/.154,0,1);xi=.501+.165*(1-np.sqrt(np.maximum(1-t*t,0)))+(z>.953)*1.0
+    w=np.interp(z,[0,.93,1.00,1.10,1.28,1.5],[.720,.700,.668,.620,.545,.48])
     xo=np.minimum(xi,w)
-    return np.max([x-xo,.605-z,y+2.50],0)
+    return np.max([x-xo,.618-z,y+2.50],0)
 M.pinta(lambda p:np.hypot(p[:,1]-ARCO[0],np.maximum(p[:,2]-ARCO[1],0))-ARCO[2],'fora')
 M.pinta(lambda p:np.maximum(p[:,1]+2.80,p[:,2]-.590),'fora')
 M.pinta(lambda p:p[:,2]-.262,'plastico',['pintura'])
 M.tira(M.m=='fora')
 M.pinta(lambda p:np.maximum(np.abs(p[:,2]-.586)-.016,-2.79-p[:,1]),'friso',['pintura'])
 M.pinta(lambda p:fjan(p)-.016,'borracha',['pintura']);M.pinta(fjan,'vidro',['borracha'])
-M.pinta(lambda p:np.maximum(ftampa(p)-.0022,-(ftampa(p)+.0022)),'fresta',['pintura'])
 M.pinta(lambda p:fvid(p)-.010,'borracha',['pintura','fresta']);M.pinta(fvid,'vidro',['borracha'])
 M.pinta(lambda p:flamp(p)-.0035,'fresta',['pintura','fresta']);M.pinta(flamp,'lanterna',['fresta'])
-M.pinta(lambda p:np.max([np.abs(p[:,2]-.738)-.026,.562-np.abs(p[:,0]),np.abs(p[:,0])-.735,p[:,1]+2.85],0),'lanterna_fume',['lanterna'])
 TAN=arred([(-2.60,.70),(-2.60,.84),(-2.74,.84),(-2.74,.70)],.03)
 ladoD=[]
 # para-choque: casca própria
@@ -168,7 +168,7 @@ for i in range(len(B)-1):
         a,b,c,d=i*nb+j,(i+1)*nb+j,(i+1)*nb+j+1,i*nb+j+1;f+=[[a,b,c],[a,c,d]]
 BM=Malha(B.reshape(-1,3),f,['pintura']*len(f))
 BM.pinta(lambda p:np.maximum(np.hypot(p[:,1]-ARCO[0],np.maximum(p[:,2]-ARCO[1],0))-ARCO[2],-2.9-p[:,1]),'fora');BM.tira(BM.m=='fora')
-BM.pinta(lambda p:p[:,2]-.330,'plastico');BM.pinta(lambda p:np.maximum(np.abs(p[:,2]-.584)-.017,0*p[:,2]-1),'friso',['pintura'])
+BM.pinta(lambda p:p[:,2]-.352,'plastico');BM.pinta(lambda p:np.maximum(np.abs(p[:,2]-.584)-.017,0*p[:,2]-1),'friso',['pintura'])
 np.savez(OUT+'.npz',mv=M.v,mf=M.f,mm=M.m.astype(str),bv=BM.v,bf=BM.f,bm=BM.m.astype(str))
 print('traseira',len(M.f),'parachoque',len(BM.f))
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'gol2.py')).read())

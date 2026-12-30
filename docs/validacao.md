@@ -1,4 +1,4 @@
-# Validação da versão 0.3.1
+# Validação da versão 0.3.2
 
 Ambiente de desenvolvimento com Godot 4.7.1, Jolt, física a 120 Hz e renderização de compatibilidade. A suíte roda em uma cópia dos arquivos versionados, após importar os recursos. Os números abaixo descrevem a simulação em Linux. A opção `--fixed-fps` fixa o avanço do relógio do teste. Ela não mede desempenho gráfico.
 
@@ -24,6 +24,9 @@ Peso de cada quadro, somadas as sombras, em oito pontos da pista (1600 × 720 no
 | 0.2 | 131 a 140 | 155 a 188 mil | 32 MB |
 | 0.3.0 | 216 a 247 | 348 a 376 mil | 77 MB |
 | 0.3.1 | 156 a 185 | 204 a 230 mil | 62 MB |
+| 0.3.2 | 156 a 185 | 205 a 231 mil | 62 MB |
+
+A tabela usa Chevette e Kadett como rivais. Com o Uno e o Fusca, os dois rivais refeitos na 0.3.2, a versão 0.3.1 desenhava de 206 a 232 mil triângulos e a 0.3.2 desenha de 212 a 238 mil, com o mesmo número de chamadas.
 
 O tempo de quadro em aparelho ainda não foi medido.
 

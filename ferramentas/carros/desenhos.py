@@ -23,28 +23,43 @@ def canelas(a,U,V,k,n,f,vert=True): s=np.sin((U if vert else V)*n*2*np.pi);a*=(1
 def beirada(a,U,V,asp,w=.045):
     b=np.minimum(np.minimum(V,1-V),np.minimum(U,1-U)*asp);a*=(.35+.65*np.clip(b/w,0,1))[...,None];return a
 def farol_gol(duplo=False):
-    # u de dentro para fora; o gomo de fora é o pisca
-    w,h=300,116;U,V=campo(w,h);a=np.repeat((.40+.30*V)[...,None],3,2)*np.array([.97,1.0,1.02])
+    """uma lente só: refletor grande com lâmpada, divisa curva e o pisca na ponta (u de dentro para fora)"""
+    w,h=440,176;U,V=campo(w,h);asp=2.9;a=np.zeros(U.shape+(3,));g=lambda x,c,l:np.exp(-((x-c)/l)**2)
+    ud=.785-.085*np.clip(V,0,1)**2.0;dentro=U<ud
+    def refl(cx,cy,R,claro):
+        d=np.hypot((U-cx)*asp,(V-cy));an=np.arctan2(V-cy,(U-cx)*asp);k=np.clip((R-d)*w/asp/1.6+.5,0,1)
+        t=.30+.26*np.clip(V-cy+.45,0,1)*d/R+.20*g(an,1.9,.45)*(d/R)+.16*g(an,-1.1,.35)*(d/R)+.10*g(np.abs(d/R-.80),0,.10);t=t*(1+.035*np.sin((U-cx)*asp*46)*(V<cy))
+        t=t*(1-.55*np.exp(-((d-.20)/.045)**2));t=np.where(d<.15,.50+.42*np.clip((V-cy)*3.2+.45,0,1)-.10*(d>.125),t);return k[...,None],(t*claro)[...,None]*np.array([.985,1.0,1.02])
+    base=.60+.22*V+.12*g(V,.72,.10)
     if duplo:
-        a*=.42;parabola(a,U,V,.24,.50,.175,.42,1);parabola(a,U,V,.575,.50,.185,.45,1)
-        for cx,cy,r in((.24,.5,.19),(.575,.5,.20)): d=np.abs(np.hypot((U-cx),(V-cy)*h/w)-r);a=mistura(a,(.72,.74,.76),np.clip(1-d/.012,0,1)*.8)
+        a[:]=(base*.34)[...,None]
+        for cx,cy,R in((.185,.50,.40),(.545,.50,.44)):
+            d=np.hypot((U-cx)*asp,V-cy);a=mistura(a,(.80,.82,.84),np.clip(1-np.abs(d-R-.022)/.022,0,1)*.9);k,c=refl(cx,cy,R,1.05);a=a*(1-k)+c*k
     else:
-        a=canelas(a,U,V,(U<.76)*1.0,26,.05);parabola(a,U,V,.47,.52,.29,.66,1,.98);parabola(a,U,V,.10,.45,.12,.30,1,.75,False)
-    k=(U>.775)*1.0;a=mistura(a,(np.array([.86,.80,.70])*(.62+.38*V[...,None])),k);p=((V*13)%1);a*=(1-.22*k*(p<.25))[...,None];d=np.hypot((U-.885)/.05,(V-.5)/.17);a=mistura(a,(.93,.60,.22),np.clip(1.3-d,0,1)*k*.75)
-    a=mistura(a,(.10,.10,.11),np.clip(1-np.abs(U-.775)/.008,0,1));return fim(beirada(a,U,V,w/h,.06),w,h)
+        a[:]=(base*(1+.10*(U<.13)))[...,None]*np.array([.99,1,1.015]);k,c=refl(.475,.50,.95,1.0);faixa_=np.clip((V-.03)/.02,0,1)*np.clip((.97-V)/.02,0,1);k=k*faixa_[...,None]*np.clip((U-(.135+.10*(V-.5)**2*4))/.006,0,1)[...,None];a=a*(1-k)+c*k
+        a+=(.10*g(U,.165,.012)*(np.abs(V-.5)<.46))[...,None]
+    # ponta: câmara do pisca, com degraus espelhados e a lâmpada âmbar no meio
+    q=np.clip((U-ud)/(1-ud+1e-6),0,1);t=.46+.28*V+.18*g(q,.90,.10)-.20*g(V,.30,.14)*(q<.8);t=t+.26*(((V*26)%1)<.45)*(np.abs(V-.56)<.115)*(np.abs(q-.46)<.27)-.05;b=t[...,None]*np.array([1.0,.985,.955])
+    b=mistura(b,(.80,.46,.16),.45*np.exp(-(((q-.45)/.20)**2+((V-.33)/.13)**2)));b=mistura(b,(.74,.45,.20),.20*np.exp(-(((q-.42)/.22)**2+((V-.80)/.09)**2)))
+    a=np.where(dentro[...,None],a,b);a=mistura(a,(.10,.105,.11),np.clip(1-np.abs(U-ud)/.0045,0,1)*.85);a=mistura(a,(.92,.93,.94),np.clip(1-np.abs(U-ud-.009)/.0045,0,1)*.6)
+    e=np.minimum(np.minimum(V,1-V)*h,np.minimum(U,1-U)*w);a*=(.25+.75*np.clip((e-1)/5,0,1))[...,None];return fim(a,w,h)
 def lanterna_gol():
-    # u de dentro para fora, v de baixo para cima; três andares, o do meio é a ré fumê
-    w,h=170,210;U,V=campo(w,h);a=np.zeros(U.shape+(3,));a[:]=(.50,.018,.022)
-    a*=(.75+.5*V)[...,None]
-    j=ret(U,V,.07,.93,.655,.95,.16,.12);a=mistura(a,np.array([.86,.05,.035])*(.8+.35*V[...,None]),passo(-j,.1));x=np.hypot((U-.48)/.30,(V-.80)/.14);a=mistura(a,(1.0,.24,.14),np.clip(1-x,0,1)*.7)
-    j=ret(U,V,.07,.93,.385,.62,.10,.08);a=mistura(a,np.array([.20,.10,.105])*(.8+.4*V[...,None]),passo(-j,.08));l=((V*36)%1)<.32;a*=(1+.55*(l&(j<0)))[...,None]
-    j=ret(U,V,.07,.93,.05,.35,.12,.10);a=mistura(a,np.array([.74,.03,.03])*(.85+.4*V[...,None]),passo(-j,.1));g=(((U*22)%1)<.5)&(j<0);a*=(1-.10*g)[...,None]
-    return fim(beirada(a,U,V,w/h,.03),w,h)
+    # u de dentro para fora, v de baixo para cima: freio e pisca em cima, ré fumê no meio, posição embaixo; coluna vermelha contorna por fora
+    w,h=236,220;U,V=campo(w,h);a=np.zeros(U.shape+(3,));g=lambda x,c,l:np.exp(-((x-c)/l)**2)
+    a[:]=(.80,.030,.032);a*=(.62+.46*V)[...,None];cel=.94+.06*np.sign(np.sin(U*2*np.pi*22)*np.sin(V*2*np.pi*20));a*=cel[...,None]
+    up=(V>.462)&(U<.735);a=np.where(up[...,None],np.array([.90,.045,.035])*(.70+.40*V)[...,None]*cel[...,None],a)
+    a+=(np.array([.10,.20,.10])*(.85*np.exp(-(((U-.36)/.20)**2+((V-.66)/.13)**2)))[...,None])*(up[...,None]);a*=(1-.35*g(U,.60,.055)*(V>.47))[...,None]
+    dn=(V<.222)&(U<.735);a=np.where(dn[...,None],np.array([.78,.030,.030])*(.80+.9*V)[...,None]*cel[...,None],a);a+=np.array([.12,.10,.07])*(np.exp(-(((U-.28)/.20)**2+((V-.12)/.07)**2)))[...,None]
+    a*=(1+.38*g(U,.86,.045))[...,None];a+=np.array([.06,.10,.09])*(g(U,.86,.03))[...,None]
+    j=ret(U,V,.018,.715,.232,.452,.03,.03);f=.085+.10*(V-.232)/.22+.16*g(U,.24,.05)+.10*g(U,.33,.02)+.07*(np.sin(U*2*np.pi*13)>.3)*(U>.4);a=mistura(a,f[...,None]*np.array([1.0,.93,.88]),passo(-j,.05));a=mistura(a,(.30,.012,.014),np.clip(1-np.abs(j)/.045,0,1)*.7)
+    return fim(beirada(a,U,V,w/h,.016),w,h)
 def farol_uno():
-    # vidro alto e canelado do Mille de primeira frente
-    w,h=230,170;U,V=campo(w,h);a=np.repeat((.62+.30*V)[...,None],3,2)*np.array([.98,1,1.015]);d=np.hypot((U-.52)/.46,(V-.50)/.62);an=np.arctan2((V-.5)/.62,(U-.52)/.46);t=.50+.34*np.clip(np.sin(an+.4),-.6,1)*d;k=np.clip((1-d)/.06+.5,0,1);a=mistura(a,np.stack([t*.985,t,t*1.015],2),k)
-    a=mistura(a,(.24,.25,.27),np.clip(1.15-d/.26,0,1)*.8);a=mistura(a,(.96,.97,.95),np.clip(1.2-d/.12,0,1)*.9);g=np.abs(((U*19)%1)-.5)*2;a*=(.90+.17*g)[...,None];a*=(1-.10*((np.abs(V-.33)<.008)|(np.abs(V-.68)<.008)))[...,None]
-    return fim(beirada(a,U,V,w/h,.05),w,h)
+    # vidro alto e canelado do Mille de primeira frente: refletor claro, lâmpada no centro, estrias finas
+    w,h=230,170;U,V=campo(w,h);dx,dy=(U-.50)/.50,(V-.50)/.56;d=np.hypot(dx,dy);an=np.arctan2(dy,dx)
+    t=.80+.17*V-.20*np.exp(-((d-.92)/.16)**2)+.10*np.cos(an*2)*np.clip(d,0,1);a=np.stack([t*.985,t,t*1.01],2)
+    a=mistura(a,(.42,.44,.46),np.exp(-((d-.27)/.12)**2)*.32);a=mistura(a,(1,.99,.95),np.clip(1.15-d/.22,0,1)*.8)
+    fx=np.where(np.abs(U-.5)<.30,24,14);g=np.abs(((U*fx)%1)-.5)*2;a*=(.84+.22*g)[...,None];a*=(1-.16*((np.abs(V-.30)<.009)|(np.abs(V-.72)<.009)))[...,None]
+    return fim(beirada(a,U,V,w/h,.045),w,h)
 def grade_uno():
     w,h=300,72;U,V=campo(w,h);q=(V*9)%1;a=np.repeat((np.where(q<.42,.015,.075+.07*q))[...,None],3,2);a*=(1-.55*(((U*7+.5)%1)<.03))[...,None];return fim(beirada(a,U,V,w/h,.05),w,h)
 def pisca_ambar(w=70,h=150):

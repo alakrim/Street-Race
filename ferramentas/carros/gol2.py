@@ -59,7 +59,7 @@ bloco('encosto',(0,-2.30,.78),(1.20,.14,.50),'tecido',.05,Matrix.Rotation(.30,3,
 bloco('tampao',(0,-2.63,.885),(1.18,.46,.02),'interior',.005)
 for x in(-.33,.33): bloco('apoio',(x,-2.375,1.06),(.24,.09,.13),'tecido',.03,Matrix.Rotation(.2,3,'X'))
 # aerofólio com brake light
-bm=bmesh.new();perf=[(-2.44,1.338),(-2.55,1.330),(-2.68,1.309),(-2.735,1.297),(-2.742,1.288),(-2.735,1.281),(-2.66,1.279),(-2.58,1.283)]
+bm=bmesh.new();perf=[(-2.44,1.342),(-2.55,1.340),(-2.68,1.321),(-2.735,1.305),(-2.742,1.290),(-2.735,1.281),(-2.66,1.279),(-2.58,1.283)]
 xsw=np.linspace(-1,1,31);rows=[]
 for u in xsw:
     x=u*.545;c=abs(u)**5;rows.append([bm.verts.new((x*(1-.02*k/7),y+c*.055*(1 if k in(2,3,4,5,6) else .3),z-.030*abs(u)**2.6-(.006*c if k<4 else -.004*c))) for k,(y,z) in enumerate(perf)])
@@ -81,18 +81,14 @@ def Rv(z,x=0,o=.0):
 bloco('limp_base',(.02,Rv(.945,0,.012),.945),(.05,.03,.035),'plastico',.008)
 tubo('limp_braco',[(.02,Rv(.945,0,.03),.95),(-.12,Rv(.985,.12,.028),.985),(-.30,Rv(1.015,.3,.022),1.015)],[.010,.007,.005],'plastico',6)
 tubo('limp_palheta',[(-.02,Rv(.995,.02,.012),.995),(-.26,Rv(1.012,.26,.014),1.012),(-.46,Rv(1.03,.46,.012),1.03)],.006,'borracha',6)
-tubo('fechadura',[(0,Rv(.735,0,-.01),.735),(0,Rv(.735,0,.004),.735)],.012,'cromo',14)
+tubo('fechadura',[(0,Rv(.718,0,-.01),.718),(0,Rv(.718,0,.004),.718)],.012,'cromo',14)
 tubo('antena',[(0,-2.30,topo-.03),(0,-2.325,topo+.0),(0,-2.50,topo+.21)],[.016,.006,.002],'plastico',8)
-ex=[(-.36,-2.80,.235),(-.36,-2.93,.235),(-.36,-3.035,.232)];tubo('escape',ex,.026,'cromo',18);tubo('escape_dentro',[(-.36,-3.02,.232),(-.36,-3.0365,.232)],.0215,'fosco',18)
-bloco('silencioso',(-.05,-2.80,.27),(.62,.20,.13),'fosco',.04)
-bloco('fundo_tras',(0,-2.88,.33),(1.36,.05,.20),'fosco',0)
-# emblema VW da tampa (peça original da Saveiro, reduzida)
-for t,o in pecas:
-    if t!='logo': continue
-    co=np.array([o.matrix_world@v.co for v in o.data.vertices]);c0=np.array([0,-2.415,.095])
-    e=.098/.22;p=(co-c0)*[e,e,e];zc=.835;inc=math.atan2(Rv(.86)-Rv(.81),.05)
-    q=np.c_[p[:,0],p[:,1]*math.cos(inc)+p[:,2]*math.sin(inc),p[:,2]*math.cos(inc)-p[:,1]*math.sin(inc)]+[0,Rv(zc,0,.004),zc]
-    me=o.data;me.calc_loop_triangles();cola('emblema',q,[t.vertices[:] for t in me.loop_triangles],['cromo' if me.materials[0].name.startswith(('metal','orig_metal')) else 'fosco']*len(me.loop_triangles))
+ex=[(-.38,-2.80,.268),(-.38,-2.93,.268),(-.38,-3.000,.266)];tubo('escape',ex,.026,'cromo',18);tubo('escape_dentro',[(-.38,-2.985,.266),(-.38,-3.0015,.266)],.0215,'fosco',18)
+# recorte do para-choque em volta do escapamento
+q_=[(x,z) for x,z in[(-.38+.056*math.cos(t),.262+.046*math.sin(t)) for t in np.linspace(0,2*math.pi,20,endpoint=False)]];yb_=lambda x,z:float(raiz(Fb,np.array([[x*0,-2.6,z]]),np.array([[x/.42,-1,0]])/np.hypot(x/.42,1))[0][1]);qy=[float(Yb(np.array([max(z,.226)]))[0])+.105*(abs(x)/.80)**2.8-.0025 for x,z in q_]
+cola('recorte',[(x,y,z) for (x,z),y in zip(q_,qy)]+[(-.38,min(qy)+.002,.262)],[[i,(i+1)%20,20] for i in range(20)],['fosco']*20,np.tile([0,-1.,0],(20,3,1)))
+bloco('silencioso',(-.02,-2.78,.28),(.62,.20,.12),'fosco',.04)
+bloco('fundo_tras',(0,-2.86,.37),(1.20,.05,.18),'fosco',0)
 def texto(nome,s,x,z,h,mat='cromo',inclina=0.0,fonte=None,esc=1.0,ali='LEFT'):
     cu=bpy.data.curves.new('t','FONT');cu.body=s;cu.size=h/.70;cu.extrude=.0015;cu.shear=inclina;cu.align_x=ali;cu.resolution_u=3
     if fonte: cu.font=bpy.data.fonts.load(fonte,check_existing=True)
@@ -105,14 +101,13 @@ def texto(nome,s,x,z,h,mat='cromo',inclina=0.0,fonte=None,esc=1.0,ali='LEFT'):
     cola(nome,np.c_[xw,y,z+p[:,1]],[t.vertices[:] for t in me.loop_triangles],[mat]*len(me.loop_triangles));bpy.data.objects.remove(o)
 FT='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 FT=FT if os.path.exists(FT) else None
-texto('emb_gol','GOL',-.50,.665,.028,'cromo',0,FT,1.05)
-texto('emb_16','1.6',.50,.665,.026,'cromo',0,FT,1.0,'RIGHT')
-texto('emb_turbo','1.0 16V',.50,.690,.018,'cromo',0,FT,1.0,'RIGHT');texto('emb_turbo','TURBO',.50,.655,.024,'vermelho',.25,FT,1.05,'RIGHT')
+texto('emb_gol','GOL',-.475,.672,.028,'cromo',0,FT,1.05)
+texto('emb_16','1.6',.475,.672,.026,'cromo',0,FT,1.0,'RIGHT')
+texto('emb_turbo','1.0 16V',.475,.697,.018,'cromo',0,FT,1.0,'RIGHT');texto('emb_turbo','TURBO',.475,.662,.024,'vermelho',.25,FT,1.05,'RIGHT')
 def placa(nome,y,z,w=.40,h=.13,s=1):
     V=[(-w/2*s,y,z-h/2),(w/2*s,y,z-h/2),(w/2*s,y,z+h/2),(-w/2*s,y,z+h/2)];cola(nome,V,[[0,1,2],[0,2,3]],['placa']*2)
 import roda as RD
-for nm,pp in(('liga',RD.liga_gol()),('calota',RD.calota_gol())):
-    for q,(v,f,m,n) in pp: cola('roda_'+nm+'_'+q,v,f,m,n)
+for nm in('liga','calota'): v,f,m,n=RD.revolve([(-.09,.17),(.09,.289)],8,['pneu']);cola('roda_'+nm+'_x',v,f,m,n)
 placa('placa_t',-3.030,.462);placa('placa_d',.862,.0,s=-1)
 bloco('placa_base',(0,-3.021,.462),(.412,.012,.142),'plastico',.004)
 json.dump({'topo':topo},open(OUT+'.json','w'))
@@ -154,6 +149,7 @@ for t,o in pecas:
     if o.name.startswith(('Cube.004','Cube.001','Cube.010','Circle','Cube_','volante','logo volante')): role='interior' if src not in('metal',) else 'cromo_int'
     if o.name.startswith(('Cube.005_2','Cube.009_2')): role='interior'
     me.materials.append(mat(role));n=bpy.data.objects.new('F_'+o.name+'__'+role,me);sc.collection.objects.link(n);novos.append(n)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'gol3.py')).read())
 for t,o in pecas: bpy.data.objects.remove(o)
 for o in [o for o in sc.objects if o not in novos and o.type in('MESH','EMPTY')]: bpy.data.objects.remove(o)
 for o in novos:
