@@ -192,7 +192,8 @@ func eventos():
 		match id:
 			"impacto":
 				som.efeito("batida")
-				tremor = clampf(carro.speed/11,0.4,1.4)
+				if vista!=2:
+					tremor = clampf(carro.speed/11,0.4,1.4)
 				som.vibrar(185)
 				for r in rivais:
 					if carro.position.distance_to(r.position)<5:
